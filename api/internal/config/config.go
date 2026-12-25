@@ -11,7 +11,7 @@ type Config struct {
 func Load() Config {
 	return Config{
 		Port:           env("PORT", "8080"),
-		DynamoEndpoint: env("DYNAMO_ENDPOINT", "http://localhost:4566"),
+		DynamoEndpoint: env("DYNAMODB_ENDPOINT", "http://localhost:4566"),
 		TableName:      env("TABLE_NAME", "usage_events"),
 	}
 }
