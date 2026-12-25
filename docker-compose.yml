@@ -1,8 +1,8 @@
 services:
   localstack:
-    image: localstack/localstack:4.14.0  # última versão sem token
+    image: localstack/localstack:4.14.0 # última versão sem token
     ports:
-      - "127.0.0.1:4566:4566"
+      - '127.0.0.1:4566:4566'
     environment:
       SERVICES: dynamodb
       AWS_DEFAULT_REGION: us-east-1
@@ -10,7 +10,25 @@ services:
     volumes:
       - ./infra/localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "awslocal dynamodb describe-table --table-name $$TABLE_NAME"]
+      test:
+        [
+          'CMD-SHELL',
+          'awslocal dynamodb describe-table --table-name $$TABLE_NAME',
+        ]
       interval: 5s
       timeout: 5s
       retries: 20
+  api:
+    build: ./api
+    ports:
+      - '127.0.0.1:8080:8080'
+    environment:
+      PORT: '8080'
+      DYNAMODB_ENDPOINT: http://localstack:4566
+      TABLE_NAME: usage_events
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    depends_on:
+      localstack:
+        condition: service_healthy
