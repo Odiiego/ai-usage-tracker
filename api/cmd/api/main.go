@@ -36,6 +36,7 @@ func main() {
 	mux.HandleFunc("GET /health", handler.Health(repo, logger))
 	mux.HandleFunc("POST /events", handler.CreateEvent(events, logger))
 	mux.HandleFunc("GET /developers/{id}/events", handler.ListEvents(events, logger))
+	mux.HandleFunc("GET /developers/{id}/summary", handler.GetSummary(events, logger))
 
 	logger.Info("servidor iniciado", "port", cfg.Port)
 	if err := http.ListenAndServe(":"+cfg.Port, mux); err != nil {

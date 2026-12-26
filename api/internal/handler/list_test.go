@@ -22,6 +22,10 @@ func (f fakeStore) ListByDeveloper(context.Context, string, int32) ([]domain.Eve
 	return f.events, nil
 }
 
+func (f fakeStore) ListByMonth(context.Context, string, string) ([]domain.Event, error) {
+	return f.events, nil
+}
+
 func TestListEventsStatus(t *testing.T) {
 	one := []domain.Event{{ID: "1"}}
 	tests := []struct {

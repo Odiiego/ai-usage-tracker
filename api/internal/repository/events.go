@@ -1,10 +1,11 @@
 package repository
 
 import (
-	"ai-usage-tracker/api/internal/domain"
 	"context"
 	"fmt"
 	"time"
+
+	"ai-usage-tracker/api/internal/domain"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
@@ -68,10 +69,38 @@ func (d *Dynamo) ListByDeveloper(ctx context.Context, developerID string, limit 
 	if err != nil {
 		return nil, fmt.Errorf("listar eventos de %s: %w", developerID, err)
 	}
+	return toEvents(out.Items)
+}
 
+func (d *Dynamo) ListByMonth(ctx context.Context, developerID, month string) ([]domain.Event, error) {
+	pages := dynamodb.NewQueryPaginator(d.client, &dynamodb.QueryInput{
+		TableName:              aws.String(d.table),
+		KeyConditionExpression: aws.String("PK = :pk AND begins_with(SK, :month)"),
+		ExpressionAttributeValues: map[string]types.AttributeValue{
+			":pk":    &types.AttributeValueMemberS{Value: "DEV#" + developerID},
+			":month": &types.AttributeValueMemberS{Value: "TS#" + month},
+		},
+	})
+
+	var events []domain.Event
+	for pages.HasMorePages() {
+		out, err := pages.NextPage(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("buscar mês %s de %s: %w", month, developerID, err)
+		}
+		page, err := toEvents(out.Items)
+		if err != nil {
+			return nil, err
+		}
+		events = append(events, page...)
+	}
+	return events, nil
+}
+
+func toEvents(raw []map[string]types.AttributeValue) ([]domain.Event, error) {
 	var items []eventItem
-	if err := attributevalue.UnmarshalListOfMaps(out.Items, &items); err != nil {
-		return nil, fmt.Errorf("ler eventos de %s: %w", developerID, err)
+	if err := attributevalue.UnmarshalListOfMaps(raw, &items); err != nil {
+		return nil, fmt.Errorf("ler eventos: %w", err)
 	}
 
 	events := make([]domain.Event, 0, len(items))
