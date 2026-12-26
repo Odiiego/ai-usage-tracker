@@ -31,10 +31,11 @@ func main() {
 	repo := repository.NewDynamo(client, cfg.TableName)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", handler.Health(repo, logger))
-
 	events := service.NewEvents(repo)
+
+	mux.HandleFunc("GET /health", handler.Health(repo, logger))
 	mux.HandleFunc("POST /events", handler.CreateEvent(events, logger))
+	mux.HandleFunc("GET /developers/{id}/events", handler.ListEvents(events, logger))
 
 	logger.Info("servidor iniciado", "port", cfg.Port)
 	if err := http.ListenAndServe(":"+cfg.Port, mux); err != nil {

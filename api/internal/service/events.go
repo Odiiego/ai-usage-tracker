@@ -8,6 +8,7 @@ import (
 
 type EventStore interface {
 	Save(ctx context.Context, event domain.Event) error
+	ListByDeveloper(ctx context.Context, developerID string, limit int32) ([]domain.Event, error)
 }
 
 type Events struct {
@@ -27,4 +28,8 @@ func (s *Events) Register(ctx context.Context, in EventInput) (domain.Event, []F
 		return domain.Event{}, nil, err
 	}
 	return event, nil, nil
+}
+
+func (s *Events) List(ctx context.Context, developerID string, limit int32) ([]domain.Event, error) {
+	return s.store.ListByDeveloper(ctx, developerID, limit)
 }
