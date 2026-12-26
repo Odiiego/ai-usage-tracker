@@ -4,6 +4,7 @@ import (
 	"ai-usage-tracker/api/internal/config"
 	"ai-usage-tracker/api/internal/handler"
 	"ai-usage-tracker/api/internal/repository"
+	"ai-usage-tracker/api/internal/service"
 	"context"
 	"log/slog"
 	"net/http"
@@ -31,6 +32,9 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handler.Health(repo, logger))
+
+	events := service.NewEvents(repo)
+	mux.HandleFunc("POST /events", handler.CreateEvent(events, logger))
 
 	logger.Info("servidor iniciado", "port", cfg.Port)
 	if err := http.ListenAndServe(":"+cfg.Port, mux); err != nil {
