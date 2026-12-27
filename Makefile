@@ -10,7 +10,7 @@ logs: ## acompanha os logs da API
 	docker compose logs -f api
 
 seed: ## envia os dados de demonstração
-	./scripts/seed.sh
+	sh -c ./scripts/seed.sh
 
 check: check-api check-web ## tudo o que precisa passar antes de um commit
 
