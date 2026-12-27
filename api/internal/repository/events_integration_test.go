@@ -1,0 +1,148 @@
+//go:build integration
+
+// Testes contra o DynamoDB do LocalStack. Rode com: make test-integration
+package repository
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+
+	"ai-usage-tracker/api/internal/domain"
+)
+
+// newTestRepo cria uma tabela só para o teste e a apaga no final.
+func newTestRepo(t *testing.T) *Dynamo {
+	t.Helper()
+	t.Setenv("AWS_ACCESS_KEY_ID", "test")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "test")
+	t.Setenv("AWS_REGION", "us-east-1")
+	endpoint := os.Getenv("DYNAMODB_ENDPOINT")
+	if endpoint == "" {
+		endpoint = "http://localhost:4566"
+	}
+
+	ctx := context.Background()
+	cfg, err := awsconfig.LoadDefaultConfig(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := dynamodb.NewFromConfig(cfg, func(o *dynamodb.Options) {
+		o.BaseEndpoint = aws.String(endpoint)
+	})
+
+	table := aws.String(fmt.Sprintf("test_%d", time.Now().UnixNano()))
+	_, err = client.CreateTable(ctx, &dynamodb.CreateTableInput{
+		TableName:   table,
+		BillingMode: types.BillingModePayPerRequest,
+		AttributeDefinitions: []types.AttributeDefinition{
+			{AttributeName: aws.String("PK"), AttributeType: types.ScalarAttributeTypeS},
+			{AttributeName: aws.String("SK"), AttributeType: types.ScalarAttributeTypeS},
+		},
+		KeySchema: []types.KeySchemaElement{
+			{AttributeName: aws.String("PK"), KeyType: types.KeyTypeHash},
+			{AttributeName: aws.String("SK"), KeyType: types.KeyTypeRange},
+		},
+	})
+	if err != nil {
+		t.Fatalf("criar tabela (o LocalStack está no ar?): %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = client.DeleteTable(ctx, &dynamodb.DeleteTableInput{TableName: table})
+	})
+
+	waiter := dynamodb.NewTableExistsWaiter(client)
+	if err := waiter.Wait(ctx, &dynamodb.DescribeTableInput{TableName: table}, 30*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	return NewDynamo(client, *table)
+}
+
+func save(t *testing.T, repo *Dynamo, id, developerID, timestamp string) {
+	t.Helper()
+	ts, err := time.Parse(time.RFC3339Nano, timestamp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = repo.Save(context.Background(), domain.Event{
+		ID: id, DeveloperID: developerID, Tool: "devin",
+		Quantity: 1, CostMicros: 1_000_000, Timestamp: ts,
+	})
+	if err != nil {
+		t.Fatalf("gravar %s: %v", id, err)
+	}
+}
+
+func ids(events []domain.Event) []string {
+	out := []string{}
+	for _, event := range events {
+		out = append(out, event.ID)
+	}
+	return out
+}
+
+func TestListByDeveloperNewestFirst(t *testing.T) {
+	repo := newTestRepo(t)
+	// Gravados fora de ordem de propósito.
+	save(t, repo, "meio", "dev-1", "2026-12-10T10:00:00Z")
+	save(t, repo, "novo", "dev-1", "2026-12-10T10:00:00.5Z")
+	save(t, repo, "antigo", "dev-1", "2026-11-01T10:00:00Z")
+	save(t, repo, "de-outro", "dev-2", "2026-12-20T10:00:00Z")
+
+	events, err := repo.ListByDeveloper(context.Background(), "dev-1", 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := ids(events), []string{"novo", "meio"}; !slices.Equal(got, want) {
+		t.Errorf("esperava %v, recebeu %v", want, got)
+	}
+}
+
+func TestListByMonthBoundaries(t *testing.T) {
+	repo := newTestRepo(t)
+	save(t, repo, "fim-nov", "dev-1", "2026-11-30T23:59:59.999Z")
+	save(t, repo, "inicio-dez", "dev-1", "2026-12-01T00:00:00Z")
+	save(t, repo, "fim-dez", "dev-1", "2026-12-31T23:59:59Z")
+	// Já é janeiro em UTC, mesmo sendo dezembro no fuso enviado.
+	save(t, repo, "virada", "dev-1", "2026-12-31T22:00:00-03:00")
+
+	events, err := repo.ListByMonth(context.Background(), "dev-1", "2026-12")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := ids(events)
+	slices.Sort(got)
+	if want := []string{"fim-dez", "inicio-dez"}; !slices.Equal(got, want) {
+		t.Errorf("esperava %v, recebeu %v", want, got)
+	}
+}
+
+func TestSaveRejectsDuplicate(t *testing.T) {
+	repo := newTestRepo(t)
+	save(t, repo, "repetido", "dev-1", "2026-12-01T10:00:00Z")
+
+	err := repo.Save(context.Background(), domain.Event{
+		ID: "repetido", DeveloperID: "dev-2", Tool: "devin",
+		Quantity: 1, Timestamp: time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC),
+	})
+	if !errors.Is(err, domain.ErrDuplicateEvent) {
+		t.Fatalf("esperava ErrDuplicateEvent, recebeu %v", err)
+	}
+
+	events, err := repo.ListByDeveloper(context.Background(), "dev-2", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 0 {
+		t.Errorf("o duplicado não deveria ter sido gravado: %v", ids(events))
+	}
+}

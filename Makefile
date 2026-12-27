@@ -25,3 +25,7 @@ check-web:
 
 e2e: ## testes de ponta a ponta (ambiente precisa estar no ar)
 	cd frontend && npx playwright test
+
+test-integration: ## testa o repositorio contra o LocalStack
+	docker compose up -d --wait localstack
+	cd api && go test -tags=integration -count=1 ./internal/repository

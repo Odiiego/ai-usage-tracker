@@ -18,6 +18,7 @@ jobs:
           go-version-file: api/go.mod
           cache-dependency-path: api/go.sum
       - run: make check-api
+      - run: make test-integration
 
   web:
     runs-on: ubuntu-latest
