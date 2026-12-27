@@ -1,0 +1,46 @@
+# Guia para agentes de IA
+
+Instruções para quem (pessoa ou agente) for alterar este projeto.
+
+## O que é
+
+API em Go que registra eventos de consumo de ferramentas de IA no DynamoDB (LocalStack) e uma tela em Angular que consulta o consumo por developer.
+
+## Comandos
+
+| Comando | Faz |
+|---|---|
+| `make up` | sobe todo o ambiente |
+| `make seed` | envia os dados de demonstração |
+| `make check` | formatação, vet, testes e build (backend e frontend) |
+
+Antes do primeiro `make check`, rode `npm ci` em `frontend/`.
+
+## Arquitetura
+
+- `api/internal/handler`: somente HTTP (ler, validar parâmetros, responder).
+- `api/internal/service`: regras de negócio. Acessa o banco por interface.
+- `api/internal/repository`: somente DynamoDB. As chaves ficam aqui.
+- `frontend/src/app/app.ts`: busca os dados e controla o estado da tela.
+- `frontend/src/app/usage`: service, tipos e componentes de exibição.
+
+## Regras do domínio
+
+- `tool` é `devin`, `copilot` ou `bedrock`.
+- Dinheiro é `int64` em micro-dólares. Só vira decimal na resposta.
+- Datas são gravadas e agrupadas em UTC.
+- A validação devolve todos os erros, não apenas o primeiro.
+- Chaves: `PK = DEV#<id>`, `SK = TS#<data>#<event_id>`.
+
+## Convenções
+
+- Commits pequenos, em português, no padrão Conventional Commits.
+- Mudança de comportamento vem com teste.
+- Testes do backend não dependem do DynamoDB (use um banco falso).
+- Evite dependências novas sem justificativa.
+
+## Antes de concluir uma tarefa
+
+1. `make check` passa.
+2. Se a mudança envolve a API, o banco ou o Compose: `make up && make seed` funciona.
+3. O README continua correto.
