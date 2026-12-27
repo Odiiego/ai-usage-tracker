@@ -1,4 +1,4 @@
-.PHONY: up down logs seed check check-api check-web
+.PHONY: up down logs seed check check-api check-web e2e
 
 up: ## sobe todo o ambiente
 	docker compose up -d --build
@@ -15,10 +15,13 @@ seed: ## envia os dados de demonstração
 check: check-api check-web ## tudo o que precisa passar antes de um commit
 
 check-api:
-	cd api && test -z "$$(gofmt -l .)"
+	cd api && files="$$(gofmt -l .)"; if [ -n "$$files" ]; then echo "Rode gofmt -w em: $$files"; exit 1; fi
 	cd api && go vet ./...
 	cd api && go test ./...
 
 check-web:
 	cd frontend && npm test -- --watch=false
 	cd frontend && npm run build
+
+e2e: ## testes de ponta a ponta (ambiente precisa estar no ar)
+	cd frontend && npx playwright test

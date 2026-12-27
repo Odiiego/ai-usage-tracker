@@ -1,0 +1,57 @@
+import { randomUUID } from 'node:crypto';
+
+import { Page, expect, test } from '@playwright/test';
+
+async function search(page: Page, developerId: string, month: string) {
+  await page.goto('/');
+  await page.getByLabel('Developer ID').fill(developerId);
+  await page.getByLabel('Mês').fill(month);
+  await page.getByRole('button', { name: 'Consultar' }).click();
+}
+
+test('evento enviado pela API aparece na tela', async ({ page, request }) => {
+  // Um developer novo a cada execução deixa o teste independente do seed.
+  const developerId = `e2e-${randomUUID()}`;
+  const timestamp = new Date(Date.now() - 60_000).toISOString();
+
+  const created = await request.post('/api/events', {
+    data: {
+      event_id: randomUUID(),
+      developer_id: developerId,
+      tool: 'devin',
+      quantity: 12.5,
+      cost_usd: 28.13,
+      timestamp,
+    },
+  });
+  expect(created.status()).toBe(201);
+
+  await search(page, developerId, timestamp.slice(0, 7));
+
+  await expect(page.locator('app-summary-cards')).toContainText('$28.13');
+  await expect(page.locator('app-tool-table')).toContainText('12.5 ACUs');
+  await expect(page.locator('app-event-list tbody tr')).toHaveCount(1);
+});
+
+test('evento inválido é recusado com todos os erros', async ({ request }) => {
+  const response = await request.post('/api/events', { data: {} });
+
+  expect(response.status()).toBe(400);
+  const body = await response.json();
+  expect(body.errors).toHaveLength(6);
+});
+
+test('developer sem eventos mostra o estado vazio', async ({ page }) => {
+  await search(page, `e2e-${randomUUID()}`, '2026-12');
+
+  await expect(page.getByText('Nenhum evento encontrado')).toBeVisible();
+});
+
+test('falha da API mostra o estado de erro', async ({ page }) => {
+  // Simula a falha sem precisar derrubar a API.
+  await page.route('**/api/developers/**', (route) => route.fulfill({ status: 500 }));
+
+  await search(page, 'dev-123', '2026-12');
+
+  await expect(page.getByRole('alert')).toContainText('Não foi possível carregar');
+});
