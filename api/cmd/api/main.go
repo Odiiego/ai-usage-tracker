@@ -39,7 +39,7 @@ func main() {
 	mux.HandleFunc("GET /developers/{id}/summary", handler.GetSummary(events, logger))
 
 	logger.Info("servidor iniciado", "port", cfg.Port)
-	if err := http.ListenAndServe(":"+cfg.Port, mux); err != nil {
+	if err := http.ListenAndServe(":"+cfg.Port, handler.Logging(logger, mux)); err != nil {
 		logger.Error("servidor encerrado", "error", err)
 		os.Exit(1)
 	}
