@@ -74,3 +74,30 @@ test('o mesmo event_id não é registrado duas vezes', async ({ request }) => {
   expect(first.status()).toBe(201);
   expect(second.status()).toBe(409);
 });
+
+test('carregar mais traz o restante dos eventos', async ({ page, request }) => {
+  const developerId = `e2e-${randomUUID()}`;
+  // 21 eventos: um a mais que o tamanho da página.
+  for (let i = 0; i < 21; i++) {
+    const created = await request.post('/api/events', {
+      data: {
+        event_id: randomUUID(),
+        developer_id: developerId,
+        tool: 'copilot',
+        quantity: 1,
+        cost_usd: 0.04,
+        timestamp: new Date(Date.UTC(2026, 11, 1, 10, i)).toISOString(),
+      },
+    });
+    expect(created.status()).toBe(201);
+  }
+  const rows = page.locator('app-event-list tbody tr');
+  const more = page.getByRole('button', { name: 'Carregar mais' });
+
+  await search(page, developerId, '2026-12');
+  await expect(rows).toHaveCount(20);
+  await more.click();
+
+  await expect(rows).toHaveCount(21);
+  await expect(more).toBeHidden();
+});

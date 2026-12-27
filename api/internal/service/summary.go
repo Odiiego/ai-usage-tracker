@@ -56,7 +56,7 @@ func (s *Events) Summary(ctx context.Context, developerID, month string) (summar
 		return Summary{}, false, err
 	}
 	if len(events) == 0 {
-		existing, err := s.store.ListByDeveloper(ctx, developerID, 1)
+		existing, _, err := s.store.ListByDeveloper(ctx, developerID, 1, "")
 		if err != nil || len(existing) == 0 {
 			return Summary{}, false, err
 		}

@@ -2,8 +2,10 @@ package repository
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"ai-usage-tracker/api/internal/domain"
@@ -78,20 +80,65 @@ func isDuplicate(err error) bool {
 	return aws.ToString(canceled.CancellationReasons[0].Code) == "ConditionalCheckFailed"
 }
 
-func (d *Dynamo) ListByDeveloper(ctx context.Context, developerID string, limit int32) ([]domain.Event, error) {
-	out, err := d.client.Query(ctx, &dynamodb.QueryInput{
-		TableName:              aws.String(d.table),
-		KeyConditionExpression: aws.String("PK = :pk"),
-		ExpressionAttributeValues: map[string]types.AttributeValue{
-			":pk": &types.AttributeValueMemberS{Value: "DEV#" + developerID},
-		},
-		ScanIndexForward: aws.Bool(false),
-		Limit:            aws.Int32(limit),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("listar eventos de %s: %w", developerID, err)
+// ListByDeveloper devolve uma página de eventos, do mais novo para o mais antigo,
+// e o token da próxima página (vazio quando não há mais).
+func (d *Dynamo) ListByDeveloper(ctx context.Context, developerID string, limit int32, token string) ([]domain.Event, string, error) {
+	partition := &types.AttributeValueMemberS{Value: "DEV#" + developerID}
+	input := &dynamodb.QueryInput{
+		TableName:                 aws.String(d.table),
+		KeyConditionExpression:    aws.String("PK = :pk"),
+		ExpressionAttributeValues: map[string]types.AttributeValue{":pk": partition},
+		ScanIndexForward:          aws.Bool(false),
+		// Um item a mais revela se existe próxima página.
+		Limit: aws.Int32(limit + 1),
 	}
-	return toEvents(out.Items)
+	if token != "" {
+		sortKey, err := decodeToken(token)
+		if err != nil {
+			return nil, "", err
+		}
+		// A partição vem da URL, então um token não alcança outro developer.
+		input.ExclusiveStartKey = map[string]types.AttributeValue{
+			"PK": partition,
+			"SK": &types.AttributeValueMemberS{Value: sortKey},
+		}
+	}
+
+	out, err := d.client.Query(ctx, input)
+	if err != nil {
+		return nil, "", fmt.Errorf("listar eventos de %s: %w", developerID, err)
+	}
+
+	items, next := out.Items, ""
+	if len(items) > int(limit) {
+		items = items[:limit]
+		next = tokenFrom(items[len(items)-1])
+	} else if out.LastEvaluatedKey != nil { // página cortada pelo DynamoDB (1 MB)
+		next = tokenFrom(out.LastEvaluatedKey)
+	}
+
+	events, err := toEvents(items)
+	if err != nil {
+		return nil, "", err
+	}
+	return events, next, nil
+}
+
+// tokenFrom codifica a sort key, para o cliente tratar o token como opaco.
+func tokenFrom(key map[string]types.AttributeValue) string {
+	sortKey, ok := key["SK"].(*types.AttributeValueMemberS)
+	if !ok {
+		return ""
+	}
+	return base64.RawURLEncoding.EncodeToString([]byte(sortKey.Value))
+}
+
+func decodeToken(token string) (string, error) {
+	raw, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil || !strings.HasPrefix(string(raw), "TS#") {
+		return "", domain.ErrInvalidToken
+	}
+	return string(raw), nil
 }
 
 func (d *Dynamo) ListByMonth(ctx context.Context, developerID, month string) ([]domain.Event, error) {

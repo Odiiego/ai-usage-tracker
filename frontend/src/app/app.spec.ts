@@ -46,6 +46,34 @@ describe('App', () => {
     expect(page.textContent).toContain('$28.73');
   });
 
+  it('acrescenta a próxima página ao clicar em carregar mais', async () => {
+    const event = (id: string) => ({
+      event_id: id,
+      tool: 'devin',
+      quantity: 1,
+      cost_usd: 1,
+      timestamp: '2026-12-15T10:30:00Z',
+    });
+    const none = { quantity: 0, cost_usd: 0, events: 0 };
+
+    search('dev-123');
+    http.expectOne(summaryUrl).flush({
+      total_cost_usd: 2,
+      total_events: 2,
+      last_activity: null,
+      by_tool: { devin: none, copilot: none, bedrock: none },
+    });
+    http.expectOne(eventsUrl).flush({ items: [event('1')], next_token: 'abc' });
+    await fixture.whenStable();
+
+    page.querySelector<HTMLButtonElement>('button.more')!.click();
+    http.expectOne(`${eventsUrl}&next_token=abc`).flush({ items: [event('2')] });
+    await fixture.whenStable();
+
+    expect(page.querySelectorAll('app-event-list tbody tr').length).toBe(2);
+    expect(page.querySelector('button.more')).toBeNull();
+  });
+
   it('mostra o estado vazio quando a API responde 404', async () => {
     search('dev-123');
     http.expectOne(summaryUrl).flush({}, { status: 404, statusText: 'Not Found' });

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"ai-usage-tracker/api/internal/domain"
@@ -14,12 +15,14 @@ import (
 // fakeStore substitui o DynamoDB nos testes.
 type fakeStore struct {
 	events []domain.Event
+	next   string
+	err    error
 }
 
 func (f fakeStore) Save(context.Context, domain.Event) error { return nil }
 
-func (f fakeStore) ListByDeveloper(context.Context, string, int32) ([]domain.Event, error) {
-	return f.events, nil
+func (f fakeStore) ListByDeveloper(context.Context, string, int32, string) ([]domain.Event, string, error) {
+	return f.events, f.next, f.err
 }
 
 func (f fakeStore) ListByMonth(context.Context, string, string) ([]domain.Event, error) {
@@ -52,6 +55,37 @@ func TestListEventsStatus(t *testing.T) {
 
 			if recorder.Code != tt.status {
 				t.Fatalf("esperava %d, recebeu %d", tt.status, recorder.Code)
+			}
+		})
+	}
+}
+
+func TestListEventsPagination(t *testing.T) {
+	tests := []struct {
+		name   string
+		url    string
+		store  fakeStore
+		status int
+		body   string
+	}{
+		{"devolve o token", "/developers/dev-123/events",
+			fakeStore{events: []domain.Event{{ID: "1"}}, next: "abc"}, http.StatusOK, `"next_token":"abc"`},
+		{"página vazia não é 404", "/developers/dev-123/events?next_token=abc",
+			fakeStore{}, http.StatusOK, `{"items":[]}`},
+		{"token inválido", "/developers/dev-123/events?next_token=xyz",
+			fakeStore{err: domain.ErrInvalidToken}, http.StatusBadRequest, `"field":"next_token"`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mux := http.NewServeMux()
+			mux.HandleFunc("GET /developers/{id}/events", ListEvents(service.NewEvents(tt.store), slog.Default()))
+			recorder := httptest.NewRecorder()
+
+			mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, tt.url, nil))
+
+			if recorder.Code != tt.status || !strings.Contains(recorder.Body.String(), tt.body) {
+				t.Fatalf("recebeu %d %s", recorder.Code, recorder.Body)
 			}
 		})
 	}

@@ -31,6 +31,14 @@
   <app-summary-cards [summary]="current.summary" />
   <app-tool-table [byTool]="current.summary.by_tool" />
   <app-event-list [events]="current.events" />
+  @if (current.moreFailed) {
+  <p role="alert">Não foi possível carregar mais eventos.</p>
+  }
+  @if (current.nextToken) {
+  <button type="button" class="more" [disabled]="current.loadingMore" (click)="loadMore()">
+    {{ current.loadingMore ? 'Carregando...' : 'Carregar mais' }}
+  </button>
+  }
   }
   }
 </main>

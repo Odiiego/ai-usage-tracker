@@ -25,4 +25,5 @@ export interface UsageEvent {
 
 export interface EventList {
   items: UsageEvent[];
+  next_token?: string;
 }

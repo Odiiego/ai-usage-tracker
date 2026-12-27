@@ -98,12 +98,37 @@ func TestListByDeveloperNewestFirst(t *testing.T) {
 	save(t, repo, "antigo", "dev-1", "2026-11-01T10:00:00Z")
 	save(t, repo, "de-outro", "dev-2", "2026-12-20T10:00:00Z")
 
-	events, err := repo.ListByDeveloper(context.Background(), "dev-1", 2)
+	events, _, err := repo.ListByDeveloper(context.Background(), "dev-1", 2, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got, want := ids(events), []string{"novo", "meio"}; !slices.Equal(got, want) {
 		t.Errorf("esperava %v, recebeu %v", want, got)
+	}
+}
+
+func TestListByDeveloperPagination(t *testing.T) {
+	repo := newTestRepo(t)
+	for day := 1; day <= 4; day++ {
+		save(t, repo, fmt.Sprintf("dia-%d", day), "dev-1", fmt.Sprintf("2026-12-0%dT10:00:00Z", day))
+	}
+
+	first, next, err := repo.ListByDeveloper(context.Background(), "dev-1", 2, "")
+	if err != nil || next == "" {
+		t.Fatalf("primeira página deveria ter token: %v", err)
+	}
+	second, next, err := repo.ListByDeveloper(context.Background(), "dev-1", 2, next)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := append(ids(first), ids(second)...)
+	if want := []string{"dia-4", "dia-3", "dia-2", "dia-1"}; !slices.Equal(got, want) {
+		t.Errorf("esperava %v, recebeu %v", want, got)
+	}
+	// A última página veio cheia, mas não há mais nada depois dela.
+	if next != "" {
+		t.Errorf("não deveria haver próxima página, recebeu %q", next)
 	}
 }
 
@@ -138,7 +163,7 @@ func TestSaveRejectsDuplicate(t *testing.T) {
 		t.Fatalf("esperava ErrDuplicateEvent, recebeu %v", err)
 	}
 
-	events, err := repo.ListByDeveloper(context.Background(), "dev-2", 10)
+	events, _, err := repo.ListByDeveloper(context.Background(), "dev-2", 10, "")
 	if err != nil {
 		t.Fatal(err)
 	}

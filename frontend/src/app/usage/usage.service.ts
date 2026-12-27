@@ -14,10 +14,12 @@ export class UsageService {
     });
   }
 
-  getEvents(developerId: string, limit = 20): Observable<EventList> {
-    return this.http.get<EventList>(`${this.url(developerId)}/events`, {
-      params: { limit },
-    });
+  getEvents(developerId: string, nextToken?: string, limit = 20): Observable<EventList> {
+    const params: Record<string, string | number> = { limit };
+    if (nextToken) {
+      params['next_token'] = nextToken;
+    }
+    return this.http.get<EventList>(`${this.url(developerId)}/events`, { params });
   }
 
   private url(developerId: string): string {

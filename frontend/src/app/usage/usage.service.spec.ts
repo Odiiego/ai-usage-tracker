@@ -47,6 +47,12 @@ describe('UsageService', () => {
     expect(received).toEqual(response);
   });
 
+  it('envia o token ao pedir a próxima página', () => {
+    service.getEvents('dev-123', 'abc').subscribe();
+
+    http.expectOne('/api/developers/dev-123/events?limit=20&next_token=abc').flush({ items: [] });
+  });
+
   it('codifica caracteres especiais do developer', () => {
     service.getEvents('a/b?c').subscribe();
 

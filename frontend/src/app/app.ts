@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
+import { Subject, catchError, forkJoin, map, of, startWith, switchMap, takeUntil } from 'rxjs';
 
 import { EventList } from './usage/event-list';
 import { SummaryCards } from './usage/summary-cards';
@@ -9,9 +9,17 @@ import { ToolTable } from './usage/tool-table';
 import { Summary, UsageEvent } from './usage/usage.models';
 import { UsageService } from './usage/usage.service';
 
-type State =
-  | { status: 'idle' | 'loading' | 'empty' | 'error' }
-  | { status: 'ready'; summary: Summary; events: UsageEvent[] };
+interface Ready {
+  status: 'ready';
+  developerId: string;
+  summary: Summary;
+  events: UsageEvent[];
+  nextToken?: string;
+  loadingMore?: boolean;
+  moreFailed?: boolean;
+}
+
+type State = { status: 'idle' | 'loading' | 'empty' | 'error' } | Ready;
 
 interface Query {
   developerId: string;
@@ -26,6 +34,7 @@ interface Query {
 export class App {
   private readonly usage = inject(UsageService);
   private readonly queries = new Subject<Query>();
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly currentMonth = new Date().toISOString().slice(0, 7);
   protected readonly state = signal<State>({ status: 'idle' });
@@ -47,12 +56,45 @@ export class App {
     }
   }
 
+  protected loadMore(): void {
+    const current = this.state();
+    if (current.status !== 'ready' || !current.nextToken || current.loadingMore) {
+      return;
+    }
+    this.state.set({ ...current, loadingMore: true, moreFailed: false });
+
+    this.usage
+      .getEvents(current.developerId, current.nextToken)
+      // Uma nova busca cancela a página que ainda está chegando.
+      .pipe(takeUntil(this.queries), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) =>
+          this.state.set({
+            ...current,
+            events: [...current.events, ...page.items],
+            nextToken: page.next_token,
+            loadingMore: false,
+            moreFailed: false,
+          }),
+        // A falha não apaga o que já está na tela.
+        error: () => this.state.set({ ...current, loadingMore: false, moreFailed: true }),
+      });
+  }
+
   private load({ developerId, month }: Query) {
     return forkJoin({
       summary: this.usage.getSummary(developerId, month),
       list: this.usage.getEvents(developerId),
     }).pipe(
-      map(({ summary, list }): State => ({ status: 'ready', summary, events: list.items })),
+      map(
+        ({ summary, list }): State => ({
+          status: 'ready',
+          developerId,
+          summary,
+          events: list.items,
+          nextToken: list.next_token,
+        }),
+      ),
       // 404 significa que a pessoa não tem eventos; o resto é erro.
       catchError((error: HttpErrorResponse) =>
         of<State>({ status: error.status === 404 ? 'empty' : 'error' }),
