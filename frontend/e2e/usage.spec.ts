@@ -55,3 +55,22 @@ test('falha da API mostra o estado de erro', async ({ page }) => {
 
   await expect(page.getByRole('alert')).toContainText('Não foi possível carregar');
 });
+
+test('o mesmo event_id não é registrado duas vezes', async ({ request }) => {
+  const event = {
+    event_id: randomUUID(),
+    developer_id: `e2e-${randomUUID()}`,
+    tool: 'copilot',
+    quantity: 10,
+    cost_usd: 0.4,
+    timestamp: '2026-12-01T10:00:00Z',
+  };
+
+  const first = await request.post('/api/events', { data: event });
+  const second = await request.post('/api/events', {
+    data: { ...event, timestamp: '2026-12-02T10:00:00Z' },
+  });
+
+  expect(first.status()).toBe(201);
+  expect(second.status()).toBe(409);
+});

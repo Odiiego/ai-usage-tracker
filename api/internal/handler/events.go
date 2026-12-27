@@ -1,8 +1,10 @@
 package handler
 
 import (
+	"ai-usage-tracker/api/internal/domain"
 	"ai-usage-tracker/api/internal/service"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -39,6 +41,10 @@ func CreateEvent(events *service.Events, logger *slog.Logger) http.HandlerFunc {
 		}
 
 		event, fieldErrs, err := events.Register(r.Context(), in)
+		if errors.Is(err, domain.ErrDuplicateEvent) {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": "event_id já registrado"})
+			return
+		}
 		if err != nil {
 			logger.Error("registrar evento", "error", err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "erro interno"})

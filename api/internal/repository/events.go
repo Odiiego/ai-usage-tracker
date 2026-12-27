@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -45,15 +46,36 @@ func (d *Dynamo) Save(ctx context.Context, event domain.Event) error {
 	if err != nil {
 		return fmt.Errorf("converter evento %s: %w", event.ID, err)
 	}
+	lockKey := &types.AttributeValueMemberS{Value: "EVENT#" + event.ID}
 
-	_, err = d.client.PutItem(ctx, &dynamodb.PutItemInput{
-		TableName: aws.String(d.table),
-		Item:      item,
+	_, err = d.client.TransactWriteItems(ctx, &dynamodb.TransactWriteItemsInput{
+		TransactItems: []types.TransactWriteItem{
+			{Put: &types.Put{
+				TableName:           aws.String(d.table),
+				Item:                map[string]types.AttributeValue{"PK": lockKey, "SK": lockKey},
+				ConditionExpression: aws.String("attribute_not_exists(PK)"),
+			}},
+			{Put: &types.Put{
+				TableName: aws.String(d.table),
+				Item:      item,
+			}},
+		},
 	})
+	if isDuplicate(err) {
+		return domain.ErrDuplicateEvent
+	}
 	if err != nil {
 		return fmt.Errorf("gravar evento %s: %w", event.ID, err)
 	}
 	return nil
+}
+
+func isDuplicate(err error) bool {
+	var canceled *types.TransactionCanceledException
+	if !errors.As(err, &canceled) || len(canceled.CancellationReasons) == 0 {
+		return false
+	}
+	return aws.ToString(canceled.CancellationReasons[0].Code) == "ConditionalCheckFailed"
 }
 
 func (d *Dynamo) ListByDeveloper(ctx context.Context, developerID string, limit int32) ([]domain.Event, error) {
