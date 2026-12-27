@@ -101,3 +101,20 @@ test('carregar mais traz o restante dos eventos', async ({ page, request }) => {
   await expect(rows).toHaveCount(21);
   await expect(more).toBeHidden();
 });
+
+test('valor extremo responde 400, não 500', async ({ request }) => {
+  const response = await request.post('/api/events', {
+    data: {
+      event_id: randomUUID(),
+      developer_id: 'a'.repeat(3000),
+      tool: 'devin',
+      quantity: 1e200,
+      cost_usd: 1,
+      timestamp: '2026-12-01T10:00:00Z',
+    },
+  });
+
+  expect(response.status()).toBe(400);
+  const body = await response.json();
+  expect(body.errors.map((e: { field: string }) => e.field)).toEqual(['developer_id', 'quantity']);
+});

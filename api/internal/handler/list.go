@@ -43,8 +43,12 @@ func ListEvents(events *service.Events, logger *slog.Logger) http.HandlerFunc {
 			limit = parsed
 		}
 
+		id, ok := developerID(w, r)
+		if !ok {
+			return
+		}
 		token := r.URL.Query().Get("next_token")
-		found, next, err := events.List(r.Context(), r.PathValue("id"), int32(limit), token)
+		found, next, err := events.List(r.Context(), id, int32(limit), token)
 		if errors.Is(err, domain.ErrInvalidToken) {
 			writeJSON(w, http.StatusBadRequest, errorResponse{
 				Errors: []service.FieldError{{Field: "next_token", Message: "token inválido"}},

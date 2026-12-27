@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -16,7 +17,10 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 )
 
-const timeLayout = "2006-01-02T15:04:05.000000000Z"
+const (
+	timeLayout      = "2006-01-02T15:04:05.000000000Z"
+	maxSaveAttempts = 5
+)
 
 type eventItem struct {
 	PK          string  `dynamodbav:"PK"`
@@ -50,7 +54,7 @@ func (d *Dynamo) Save(ctx context.Context, event domain.Event) error {
 	}
 	lockKey := &types.AttributeValueMemberS{Value: "EVENT#" + event.ID}
 
-	_, err = d.client.TransactWriteItems(ctx, &dynamodb.TransactWriteItemsInput{
+	input := &dynamodb.TransactWriteItemsInput{
 		TransactItems: []types.TransactWriteItem{
 			{Put: &types.Put{
 				TableName:           aws.String(d.table),
@@ -62,7 +66,21 @@ func (d *Dynamo) Save(ctx context.Context, event domain.Event) error {
 				Item:      item,
 			}},
 		},
-	})
+	}
+
+	// Envios simultâneos do mesmo event_id podem colidir. Ao repetir, a trava
+	// já existe e a resposta correta (duplicado) aparece.
+	for attempt := 1; ; attempt++ {
+		_, err = d.client.TransactWriteItems(ctx, input)
+		if attempt == maxSaveAttempts || !isConflict(err) {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Duration(attempt) * 50 * time.Millisecond):
+		}
+	}
 	if isDuplicate(err) {
 		return domain.ErrDuplicateEvent
 	}
@@ -78,6 +96,17 @@ func isDuplicate(err error) bool {
 		return false
 	}
 	return aws.ToString(canceled.CancellationReasons[0].Code) == "ConditionalCheckFailed"
+}
+
+// isConflict diz se outra transação mexia nos mesmos itens.
+func isConflict(err error) bool {
+	var canceled *types.TransactionCanceledException
+	if !errors.As(err, &canceled) {
+		return false
+	}
+	return slices.ContainsFunc(canceled.CancellationReasons, func(reason types.CancellationReason) bool {
+		return aws.ToString(reason.Code) == "TransactionConflict"
+	})
 }
 
 // ListByDeveloper devolve uma página de eventos, do mais novo para o mais antigo,

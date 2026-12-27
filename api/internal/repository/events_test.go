@@ -41,6 +41,9 @@ func TestIsDuplicate(t *testing.T) {
 	if !isDuplicate(canceled("ConditionalCheckFailed")) {
 		t.Error("trava existente deveria ser duplicado")
 	}
+	if !isConflict(canceled("TransactionConflict")) || isConflict(canceled("ConditionalCheckFailed")) {
+		t.Error("só TransactionConflict é conflito")
+	}
 	if isDuplicate(canceled("ThrottlingError")) {
 		t.Error("outro cancelamento não é duplicado")
 	}

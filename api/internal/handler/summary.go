@@ -38,7 +38,10 @@ func GetSummary(events *service.Events, logger *slog.Logger) http.HandlerFunc {
 			return
 		}
 
-		id := r.PathValue("id")
+		id, ok := developerID(w, r)
+		if !ok {
+			return
+		}
 		summary, found, err := events.Summary(r.Context(), id, month)
 		if err != nil {
 			logger.Error("montar resumo", "error", err)

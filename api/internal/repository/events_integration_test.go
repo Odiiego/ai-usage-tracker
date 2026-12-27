@@ -107,6 +107,33 @@ func TestListByDeveloperNewestFirst(t *testing.T) {
 	}
 }
 
+func TestSaveConcurrentDuplicates(t *testing.T) {
+	repo := newTestRepo(t)
+	event := domain.Event{
+		ID: "simultaneo", DeveloperID: "dev-1", Tool: "devin",
+		Quantity: 1, Timestamp: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC),
+	}
+
+	const attempts = 10
+	results := make(chan error, attempts)
+	for range attempts {
+		go func() { results <- repo.Save(context.Background(), event) }()
+	}
+
+	saved := 0
+	for range attempts {
+		switch err := <-results; {
+		case err == nil:
+			saved++
+		case !errors.Is(err, domain.ErrDuplicateEvent):
+			t.Errorf("esperava duplicado, recebeu %v", err)
+		}
+	}
+	if saved != 1 {
+		t.Errorf("exatamente um envio deveria gravar, gravaram %d", saved)
+	}
+}
+
 func TestListByDeveloperPagination(t *testing.T) {
 	repo := newTestRepo(t)
 	for day := 1; day <= 4; day++ {

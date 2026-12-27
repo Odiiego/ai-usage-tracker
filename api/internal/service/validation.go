@@ -5,13 +5,22 @@ import (
 	"math"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"ai-usage-tracker/api/internal/domain"
 
 	"github.com/google/uuid"
 )
 
-const maxCostUSD = 1_000_000_000
+// Limites que o DynamoDB ou o resumo não suportariam ultrapassar:
+// a partition key vai até 2048 bytes, Number até ~1e125 e as somas
+// do resumo são arredondadas em 6 casas.
+const (
+	MaxDeveloperIDLength = 128
+	minQuantity          = 0.000001
+	maxQuantity          = 1_000_000_000_000
+	maxCostUSD           = 1_000_000_000
+)
 
 // EventInput guarda cada campo cru, para que um tipo errado
 // não interrompa a validação dos demais.
@@ -46,8 +55,11 @@ func Validate(in EventInput, now time.Time) (domain.Event, []FieldError) {
 
 	developer, ok := value[string](in.DeveloperID)
 	event.DeveloperID = strings.TrimSpace(developer)
-	if !ok || event.DeveloperID == "" {
+	switch {
+	case !ok || event.DeveloperID == "":
 		fail("developer_id", "obrigatório, não pode ser vazio")
+	case utf8.RuneCountInString(event.DeveloperID) > MaxDeveloperIDLength:
+		fail("developer_id", "deve ter no máximo 128 caracteres")
 	}
 
 	tool, _ := value[string](in.Tool)
@@ -58,8 +70,8 @@ func Validate(in EventInput, now time.Time) (domain.Event, []FieldError) {
 	}
 
 	quantity, ok := value[float64](in.Quantity)
-	if !ok || quantity <= 0 {
-		fail("quantity", "deve ser maior que 0")
+	if !ok || quantity < minQuantity || quantity > maxQuantity {
+		fail("quantity", "deve ser um número entre 0,000001 e 1 trilhão")
 	}
 	event.Quantity = quantity
 

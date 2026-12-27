@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 )
@@ -46,7 +47,13 @@ func TestValidateFields(t *testing.T) {
 		{"id que não é UUID", "event_id", `"abc"`, false},
 		{"developer só com espaços", "developer_id", `"  "`, false},
 		{"ferramenta desconhecida", "tool", `"cursor"`, false},
+		{"developer no limite", "developer_id", `"` + strings.Repeat("a", 128) + `"`, true},
+		{"developer longo demais", "developer_id", `"` + strings.Repeat("a", 129) + `"`, false},
 		{"quantidade zero", "quantity", `0`, false},
+		{"quantidade mínima", "quantity", `0.000001`, true},
+		{"quantidade pequena demais", "quantity", `1e-200`, false},
+		{"quantidade máxima", "quantity", `1e12`, true},
+		{"quantidade grande demais", "quantity", `1e200`, false},
 		{"quantidade como texto", "quantity", `"10"`, false},
 		{"custo zero", "cost_usd", `0`, true},
 		{"custo negativo", "cost_usd", `-1`, false},

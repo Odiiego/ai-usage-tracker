@@ -18,6 +18,8 @@ jobs:
           go-version-file: api/go.mod
           cache-dependency-path: api/go.sum
       - run: make check-api
+      - name: Testes com detector de corrida
+        run: cd api && go test -race ./...
       - run: make test-integration
 
   web:
