@@ -13,6 +13,9 @@ API em Go que registra eventos de consumo de ferramentas de IA no DynamoDB (Loca
 | `make up` | sobe todo o ambiente |
 | `make seed` | envia os dados de demonstração |
 | `make check` | formatação, vet, testes e build (backend e frontend) |
+| `make test-integration` | testa o repositório contra o LocalStack |
+| `make e2e` | testes de ponta a ponta (ambiente no ar) |
+| `make check-openapi` | valida `docs/openapi.yaml` |
 
 Antes do primeiro `make check`, rode `npm ci` em `frontend/`.
 
@@ -30,7 +33,8 @@ Antes do primeiro `make check`, rode `npm ci` em `frontend/`.
 - Dinheiro é `int64` em micro-dólares. Só vira decimal na resposta.
 - Datas são gravadas e agrupadas em UTC.
 - A validação devolve todos os erros, não apenas o primeiro.
-- Chaves: `PK = DEV#<id>`, `SK = TS#<data>#<event_id>`.
+- Chaves: `PK = DEV#<id>`, `SK = TS#<data>#<event_id>`; trava `PK = SK = EVENT#<id>`.
+- `event_id` repetido responde 409 e não grava nada.
 
 ## Convenções
 
@@ -43,4 +47,5 @@ Antes do primeiro `make check`, rode `npm ci` em `frontend/`.
 
 1. `make check` passa.
 2. Se a mudança envolve a API, o banco ou o Compose: `make up && make seed` funciona.
-3. O README continua correto.
+3. Mudou um endpoint? `docs/openapi.yaml` acompanha.
+4. O README continua correto.

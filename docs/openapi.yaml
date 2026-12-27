@@ -1,0 +1,270 @@
+openapi: 3.0.3
+info:
+  title: AI Usage Tracker
+  version: 1.0.0
+  description: Registra e consulta o consumo de ferramentas de IA por developer.
+servers:
+  - url: http://localhost:8080
+security: []
+
+paths:
+  /events:
+    post:
+      operationId: createEvent
+      summary: Registra um evento de consumo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Event'
+      responses:
+        '201':
+          description: Evento registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '409':
+          description: O event_id já foi registrado; nada é gravado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: event_id já registrado
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /developers/{id}/events:
+    get:
+      operationId: listEvents
+      summary: Lista os eventos, do mais novo para o mais antigo
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+        - name: limit
+          in: query
+          description: Tamanho da página
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: next_token
+          in: query
+          description: Valor devolvido pela página anterior. É opaco, não o monte à mão.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Uma página de eventos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ListedEvent'
+                  next_token:
+                    type: string
+                    description: Presente apenas quando há próxima página
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '404':
+          $ref: '#/components/responses/NoData'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /developers/{id}/summary:
+    get:
+      operationId: getSummary
+      summary: Resume o consumo de um mês
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+        - name: month
+          in: query
+          description: Mês em UTC, no formato AAAA-MM. Se omitido, usa o mês atual.
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+            example: '2026-12'
+      responses:
+        '200':
+          description: Resumo do mês. Fica zerado se o developer só tem eventos em outros meses.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '404':
+          $ref: '#/components/responses/NoData'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /health:
+    get:
+      operationId: health
+      summary: Informa se a API está no ar e alcança o DynamoDB
+      responses:
+        '200':
+          description: Tudo disponível
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+        '503':
+          description: DynamoDB inacessível
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: unavailable
+
+components:
+  parameters:
+    DeveloperId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        example: dev-123
+
+  responses:
+    InvalidInput:
+      description: Entrada inválida, com todos os erros encontrados
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [errors]
+            properties:
+              errors:
+                type: array
+                items:
+                  type: object
+                  required: [field, message]
+                  properties:
+                    field:
+                      type: string
+                    message:
+                      type: string
+          example:
+            errors:
+              - field: quantity
+                message: deve ser maior que 0
+    NoData:
+      description: Developer sem nenhum evento
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalError:
+      description: Falha inesperada; os detalhes ficam só no log
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Tool:
+      type: string
+      enum: [devin, copilot, bedrock]
+      description: 'Unidade de quantity: devin em ACUs, copilot em requisições, bedrock em tokens.'
+    ListedEvent:
+      type: object
+      required: [event_id, tool, quantity, cost_usd, timestamp]
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          example: 8f14e45f-ceea-4c6a-a1b2-3d4e5f6a7b8c
+        tool:
+          $ref: '#/components/schemas/Tool'
+        quantity:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          example: 12.5
+        cost_usd:
+          type: number
+          minimum: 0
+          maximum: 1000000000
+          example: 28.13
+        timestamp:
+          type: string
+          format: date-time
+          description: Não pode estar no futuro. A resposta vem sempre em UTC.
+          example: '2026-12-15T10:30:00Z'
+    Event:
+      allOf:
+        - $ref: '#/components/schemas/ListedEvent'
+        - type: object
+          required: [developer_id]
+          properties:
+            developer_id:
+              type: string
+              minLength: 1
+              example: dev-123
+    ToolSummary:
+      type: object
+      required: [quantity, cost_usd, events]
+      properties:
+        quantity:
+          type: number
+        cost_usd:
+          type: number
+        events:
+          type: integer
+    Summary:
+      type: object
+      required: [developer_id, month, total_cost_usd, total_events, by_tool, last_activity]
+      properties:
+        developer_id:
+          type: string
+        month:
+          type: string
+          example: '2026-12'
+        total_cost_usd:
+          type: number
+          example: 91.31
+        total_events:
+          type: integer
+          example: 4
+        by_tool:
+          type: object
+          required: [devin, copilot, bedrock]
+          properties:
+            devin:
+              $ref: '#/components/schemas/ToolSummary'
+            copilot:
+              $ref: '#/components/schemas/ToolSummary'
+            bedrock:
+              $ref: '#/components/schemas/ToolSummary'
+        last_activity:
+          type: string
+          format: date-time
+          nullable: true
+          description: Último evento do mês, ou null
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]

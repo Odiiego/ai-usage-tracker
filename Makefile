@@ -1,10 +1,10 @@
-.PHONY: up down logs seed check check-api check-web e2e
+.PHONY: up down logs seed check check-api check-web e2e test-integration docs check-openapi
 
 up: ## sobe todo o ambiente
 	docker compose up -d --build
 
 down: ## derruba o ambiente
-	docker compose down
+	docker compose --profile docs down
 
 logs: ## acompanha os logs da API
 	docker compose logs -f api
@@ -29,3 +29,9 @@ e2e: ## testes de ponta a ponta (ambiente precisa estar no ar)
 test-integration: ## testa o repositorio contra o LocalStack
 	docker compose up -d --wait localstack
 	cd api && go test -tags=integration -count=1 ./internal/repository
+
+docs: ## abre a documentação da API em http://localhost:8081
+	docker compose --profile docs up -d swagger
+
+check-openapi: ## valida o contrato da API
+	npx --yes @redocly/cli@2.99.0 lint docs/openapi.yaml
