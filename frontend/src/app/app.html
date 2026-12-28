@@ -47,7 +47,13 @@
   <p role="status">Nenhum evento encontrado para este developer.</p>
   }
   @case ('error') {
-  <p role="alert">Não foi possível carregar os dados. Tente novamente.</p>
+  <p role="alert">Não foi possível carregar os dados. Confira o Developer ID.</p>
+  }
+  @case ('unavailable') {
+  <p role="alert">Não foi possível carregar os dados: o servidor está indisponível.</p>
+  <div class="actions">
+    <button type="button" (click)="retry()">Tentar novamente</button>
+  </div>
   }
   @case ('ready') {
   <app-summary-cards [summary]="current.summary" />

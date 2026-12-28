@@ -92,6 +92,7 @@ describe('App', () => {
     http.expectOne(summaryUrl).flush({}, { status: 500, statusText: 'Erro' });
     await fixture.whenStable();
 
-    expect(page.textContent).toContain('Não foi possível carregar');
+    expect(page.textContent).toContain('o servidor está indisponível');
+    expect(page.textContent).toContain('Tentar novamente');
   });
 });

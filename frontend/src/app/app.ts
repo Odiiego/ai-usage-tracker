@@ -21,7 +21,7 @@ interface Ready {
   moreFailed?: boolean;
 }
 
-type State = { status: 'idle' | 'loading' | 'empty' | 'error' } | Ready;
+type State = { status: 'idle' | 'loading' | 'empty' | 'error' | 'unavailable' } | Ready;
 
 interface Query {
   developerId: string;
@@ -49,6 +49,7 @@ export class App {
   protected readonly currentMonth = this.today.slice(5, 7);
   protected readonly years = Array.from({ length: 5 }, (_, i) => String(+this.currentYear - i));
   protected readonly state = signal<State>({ status: 'idle' });
+  private lastQuery?: Query;
 
   constructor() {
     this.queries
@@ -63,7 +64,14 @@ export class App {
   protected search(developerId: string, year: string, month: string): void {
     const id = developerId.trim();
     if (id) {
-      this.queries.next({ developerId: id, month: `${year}-${month}` });
+      this.lastQuery = { developerId: id, month: `${year}-${month}` };
+      this.queries.next(this.lastQuery);
+    }
+  }
+
+  protected retry(): void {
+    if (this.lastQuery) {
+      this.queries.next(this.lastQuery);
     }
   }
 
@@ -108,10 +116,15 @@ export class App {
           nextToken: list.next_token,
         }),
       ),
-      // 404 significa que a pessoa não tem eventos; o resto é erro.
-      catchError((error: HttpErrorResponse) =>
-        of<State>({ status: error.status === 404 ? 'empty' : 'error' }),
-      ),
+      // 404 significa que a pessoa não tem eventos. Status 0 (sem rede)
+      // ou 5xx significam que o backend está indisponível.
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 404) {
+          return of<State>({ status: 'empty' });
+        }
+        const down = error.status === 0 || error.status >= 500;
+        return of<State>({ status: down ? 'unavailable' : 'error' });
+      }),
       startWith<State>({ status: 'loading' }),
     );
   }

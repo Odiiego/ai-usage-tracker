@@ -58,6 +58,7 @@ test('falha da API mostra o estado de erro', async ({ page }) => {
   await search(page, 'dev-123', '2026-12');
 
   await expect(page.getByRole('alert')).toContainText('Não foi possível carregar');
+  await expect(page.getByRole('button', { name: 'Tentar novamente' })).toBeVisible();
 });
 
 test('o mesmo event_id não é registrado duas vezes', async ({ request }) => {
