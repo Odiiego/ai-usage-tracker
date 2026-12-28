@@ -20,6 +20,7 @@ check-api:
 	cd api && go test ./...
 
 check-web:
+	cd frontend && npx prettier --check --end-of-line auto "src/**/*.{ts,html,scss}" "e2e/**/*.ts"
 	cd frontend && npm test -- --watch=false
 	cd frontend && npm run build
 
