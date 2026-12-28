@@ -32,6 +32,27 @@ event 44444444-4444-4444-8444-000000000004 dev-789 copilot 60     2.40  2026-12-
 event 44444444-4444-4444-8444-000000000005 dev-789 bedrock 33000  12.54 2026-12-16T18:25:00Z
 event 44444444-4444-4444-8444-000000000006 dev-789 copilot 25     1.00  2026-12-23T08:50:00Z
 
+echo "== Histórico do dev-demo (para o gráfico e o \"Carregar mais\") =="
+# Cada item é "mês-dia:quantidade de eventos". Datas fixas em 2026.
+days="01-12:1 01-26:1 02-09:2 02-23:1 03-05:1 03-18:3 04-07:2 04-22:1
+  05-06:2 05-19:4 06-03:1 06-17:2 07-08:3 07-21:1 08-04:2 08-18:5
+  09-02:2 09-16:3 10-06:4 10-20:2 11-04:3 11-17:6
+  12-01:2 12-03:4 12-08:1 12-11:3 12-15:6 12-18:2 12-22:4 12-23:1"
+# "ferramenta quantidade custo", usados em rodízio.
+usage=("devin 2 4.50" "copilot 40 1.60" "bedrock 33000 12.54" "copilot 95 3.80" "devin 5.5 12.38")
+
+n=0
+for item in $days; do
+  day=${item%:*}
+  for ((i = 0; i < ${item#*:}; i++)); do
+    n=$((n + 1))
+    read -r tool quantity cost <<<"${usage[n % ${#usage[@]}]}"
+    id=$(printf '66666666-6666-4666-8666-%012d' "$n")
+    event "$id" dev-demo "$tool" "$quantity" "$cost" "2026-${day}T1${i}:00:00Z" >/dev/null
+  done
+done
+echo "$n eventos enviados"
+
 echo "== Eventos inválidos (esperado: 400) =="
 post '{}'
 event 55555555-5555-4555-8555-000000000001 dev-123 cursor 0  -1   2026-12-10T10:00:00Z
