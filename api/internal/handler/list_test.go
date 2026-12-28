@@ -40,6 +40,7 @@ func TestListEventsStatus(t *testing.T) {
 		{"com eventos", "/developers/dev-123/events", one, http.StatusOK},
 		{"sem eventos", "/developers/dev-999/events", nil, http.StatusNotFound},
 		{"developer longo demais", "/developers/" + strings.Repeat("a", 129) + "/events", one, http.StatusBadRequest},
+		{"developer com barra", "/developers/time%2Fana/events", one, http.StatusBadRequest},
 		{"limit não numérico", "/developers/dev-123/events?limit=abc", one, http.StatusBadRequest},
 		{"limit zero", "/developers/dev-123/events?limit=0", one, http.StatusBadRequest},
 		{"limit acima do máximo", "/developers/dev-123/events?limit=101", one, http.StatusBadRequest},

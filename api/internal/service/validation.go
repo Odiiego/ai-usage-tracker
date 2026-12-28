@@ -3,9 +3,9 @@ package service
 import (
 	"encoding/json"
 	"math"
+	"regexp"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"ai-usage-tracker/api/internal/domain"
 
@@ -25,6 +25,22 @@ const (
 // minTimestamp evita datas que a sort key não consegue representar: com fuso,
 // o ano 0 vira negativo em UTC e o evento não poderia ser lido de volta.
 var minTimestamp = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+
+// Só caracteres que passam intactos pela URL e pelo proxy: uma barra, por
+// exemplo, seria decodificada pelo nginx e a consulta daria 404.
+var validDeveloperID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._@-]*$`)
+
+// DeveloperIDError devolve o motivo pelo qual o id é inválido, ou "".
+// Vale tanto para a gravação quanto para as consultas.
+func DeveloperIDError(id string) string {
+	switch {
+	case len(id) > MaxDeveloperIDLength:
+		return "deve ter no máximo 128 caracteres"
+	case !validDeveloperID.MatchString(id):
+		return "use letras sem acento, números, ponto, hífen, _ ou @, começando por letra ou número"
+	}
+	return ""
+}
 
 // EventInput guarda cada campo cru, para que um tipo errado
 // não interrompa a validação dos demais.
@@ -62,8 +78,10 @@ func Validate(in EventInput, now time.Time) (domain.Event, []FieldError) {
 	switch {
 	case !ok || event.DeveloperID == "":
 		fail("developer_id", "obrigatório, não pode ser vazio")
-	case utf8.RuneCountInString(event.DeveloperID) > MaxDeveloperIDLength:
-		fail("developer_id", "deve ter no máximo 128 caracteres")
+	default:
+		if message := DeveloperIDError(event.DeveloperID); message != "" {
+			fail("developer_id", message)
+		}
 	}
 
 	tool, _ := value[string](in.Tool)
