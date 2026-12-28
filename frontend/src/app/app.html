@@ -1,14 +1,36 @@
-<main>
-  <h1>AI Usage Tracker</h1>
+<header class="topbar">
+  <div>
+    <h1>AI Usage Tracker</h1>
+    <p>Consumo de ferramentas de IA por pessoa desenvolvedora</p>
+  </div>
+</header>
 
-  <form (submit)="$event.preventDefault(); search(developer.value, month.value)">
-    <label>
+<main>
+  <form
+    class="panel"
+    (submit)="$event.preventDefault(); search(developer.value, year.value, month.value)"
+  >
+    <label class="grow">
       Developer ID
       <input #developer name="developer" placeholder="dev-123" required />
     </label>
     <label>
       Mês
-      <input #month name="month" type="month" [value]="currentMonth" />
+      <select #month name="month">
+        @for (option of months; track option.value) {
+          <option [value]="option.value" [selected]="option.value === currentMonth">
+            {{ option.name }}
+          </option>
+        }
+      </select>
+    </label>
+    <label>
+      Ano
+      <select #year name="year">
+        @for (option of years; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
     </label>
     <button type="submit">Consultar</button>
   </form>

@@ -7,6 +7,7 @@ import { UsageEvent } from './usage.models';
   selector: 'app-event-list',
   imports: [CurrencyPipe, DatePipe, DecimalPipe],
   template: `
+    <section class="panel">
     <h2>Eventos mais recentes</h2>
     <table>
       <thead>
@@ -28,6 +29,7 @@ import { UsageEvent } from './usage.models';
         }
       </tbody>
     </table>
+    </section>
   `,
 })
 export class EventList {

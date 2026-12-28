@@ -5,7 +5,9 @@ import { Page, expect, test } from '@playwright/test';
 async function search(page: Page, developerId: string, month: string) {
   await page.goto('/');
   await page.getByLabel('Developer ID').fill(developerId);
-  await page.getByLabel('Mês').fill(month);
+  const [year, monthNumber] = month.split('-');
+  await page.getByLabel('Ano').selectOption(year);
+  await page.getByLabel('Mês').selectOption(monthNumber);
   await page.getByRole('button', { name: 'Consultar' }).click();
 }
 

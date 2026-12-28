@@ -36,7 +36,16 @@ export class App {
   private readonly queries = new Subject<Query>();
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly currentMonth = new Date().toISOString().slice(0, 7);
+  protected readonly months = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+  ].map((name, index) => ({ value: String(index + 1).padStart(2, '0'), name }));
+
+  // Ano e mês atuais em UTC, como a API agrupa.
+  private readonly today = new Date().toISOString();
+  protected readonly currentYear = this.today.slice(0, 4);
+  protected readonly currentMonth = this.today.slice(5, 7);
+  protected readonly years = Array.from({ length: 5 }, (_, i) => String(+this.currentYear - i));
   protected readonly state = signal<State>({ status: 'idle' });
 
   constructor() {
@@ -49,10 +58,10 @@ export class App {
       .subscribe((state) => this.state.set(state));
   }
 
-  protected search(developerId: string, month: string): void {
+  protected search(developerId: string, year: string, month: string): void {
     const id = developerId.trim();
     if (id) {
-      this.queries.next({ developerId: id, month: month || this.currentMonth });
+      this.queries.next({ developerId: id, month: `${year}-${month}` });
     }
   }
 

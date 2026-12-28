@@ -21,8 +21,9 @@ describe('App', () => {
 
   function search(developerId: string) {
     page.querySelector<HTMLInputElement>('input[name=developer]')!.value = developerId;
-    page.querySelector<HTMLInputElement>('input[name=month]')!.value = '2026-12';
-    page.querySelector('button')!.click();
+    page.querySelector<HTMLSelectElement>('select[name=month]')!.value = '12';
+    page.querySelector<HTMLSelectElement>('select[name=year]')!.value = '2026';
+    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
   }
 
   const summaryUrl = '/api/developers/dev-123/summary?month=2026-12';

@@ -1,18 +1,64 @@
-$border: #ccc;
-$gap: 12px;
+// Paleta inspirada nas cores do Itaú: laranja e azul.
+$orange: #ec7000;
+$blue: #003399;
+$blue-dark: #00205b;
+$background: #f5f6fa;
+$border: #e1e4ee;
+$muted: #5b6275;
+$gap: 16px;
+$radius: 12px;
 
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  background: $background;
+  color: $blue-dark;
+}
+
+.topbar {
+  background: $blue;
+  border-bottom: 6px solid $orange;
+  color: #fff;
+
+  div {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px 16px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 24px;
+  }
+
+  p {
+    margin: 4px 0 0;
+    opacity: 0.85;
+  }
 }
 
 main {
-  max-width: 800px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 24px 16px 48px;
 }
 
-form {
+h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.panel {
+  display: block;
+  margin-bottom: $gap;
+  padding: $gap;
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid $border;
+  border-radius: $radius;
+}
+
+form.panel {
   display: flex;
   flex-wrap: wrap;
   gap: $gap;
@@ -22,37 +68,83 @@ form {
 label {
   display: grid;
   gap: 4px;
+  font-size: 14px;
+  color: $muted;
+
+  &.grow {
+    flex: 1;
+    min-width: 180px;
+
+    input {
+      min-width: 0;
+    }
+  }
 }
 
 input,
+select,
 button {
   font: inherit;
-  padding: 6px 8px;
+  padding: 8px 12px;
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: #fff;
+  color: $blue-dark;
+}
+
+button {
+  border-color: $blue;
+  background: $blue;
+  color: #fff;
+  cursor: pointer;
+
+  &:hover {
+    background: $blue-dark;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  &.secondary {
+    background: #fff;
+    color: $blue;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid $orange;
+  outline-offset: 2px;
 }
 
 .cards {
   display: flex;
   flex-wrap: wrap;
   gap: $gap;
-  margin: 24px 0;
+  margin-bottom: $gap;
 
   article {
     flex: 1;
-    min-width: 180px;
-    border: 1px solid $border;
-    border-radius: 8px;
+    min-width: 200px;
     padding: $gap;
+    background: #fff;
+    border: 1px solid $border;
+    border-top: 4px solid $orange;
+    border-radius: $radius;
   }
 
   h2 {
     margin: 0;
     font-size: 14px;
     font-weight: normal;
+    color: $muted;
   }
 
   p {
     margin: 8px 0 0;
-    font-size: 22px;
+    font-size: 26px;
+    font-weight: 600;
   }
 }
 
@@ -64,10 +156,36 @@ table {
 th,
 td {
   text-align: left;
-  padding: 8px;
+  padding: 10px 8px;
   border-bottom: 1px solid $border;
 }
 
+th {
+  font-size: 13px;
+  font-weight: 600;
+  color: $muted;
+}
+
+.share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bar {
+  width: 120px;
+  height: 8px;
+  overflow: hidden;
+  background: $border;
+  border-radius: 4px;
+
+  span {
+    display: block;
+    height: 100%;
+    background: $orange;
+  }
+}
+
 .more {
-  margin-top: $gap;
+  margin: 0 0 $gap;
 }
