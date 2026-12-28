@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Ligado por `make hooks`. Impede o push se a verificação falhar.
+exec make check

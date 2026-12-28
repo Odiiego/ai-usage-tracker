@@ -1,4 +1,4 @@
-.PHONY: up down logs seed check check-api check-web e2e test-integration docs check-openapi
+.PHONY: up down logs seed hooks check check-api check-web e2e test-integration docs check-openapi
 
 up: ## sobe todo o ambiente
 	docker compose up -d --build
@@ -11,6 +11,9 @@ logs: ## acompanha os logs da API
 
 seed: ## envia os dados de demonstração
 	sh -c ./scripts/seed.sh
+
+hooks: ## roda o make check antes de cada push
+	git config core.hooksPath .githooks
 
 check: check-api check-web ## tudo o que precisa passar antes de um commit
 
