@@ -39,8 +39,18 @@ export class App {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly months = [
-    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+    'Janeiro',
+    'Fevereiro',
+    'Março',
+    'Abril',
+    'Maio',
+    'Junho',
+    'Julho',
+    'Agosto',
+    'Setembro',
+    'Outubro',
+    'Novembro',
+    'Dezembro',
   ].map((name, index) => ({ value: String(index + 1).padStart(2, '0'), name }));
 
   // Developers criados pelo scripts/seed.sh.
@@ -114,16 +124,14 @@ export class App {
       list: this.usage.getEvents(developerId),
       activity: this.usage.getActivity(developerId, month.slice(0, 4)),
     }).pipe(
-      map(
-        ({ summary, list, activity }): State => ({
-          status: 'ready',
-          developerId,
-          summary,
-          activity,
-          events: list.items,
-          nextToken: list.next_token,
-        }),
-      ),
+      map(({ summary, list, activity }): State => ({
+        status: 'ready',
+        developerId,
+        summary,
+        activity,
+        events: list.items,
+        nextToken: list.next_token,
+      })),
       // 404 significa que a pessoa não tem eventos. Status 0 (sem rede)
       // ou 5xx significam que o backend está indisponível.
       catchError((error: HttpErrorResponse) => {

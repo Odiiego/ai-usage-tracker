@@ -37,61 +37,62 @@
 
   @let current = state();
   @switch (current.status) {
-  @case ('idle') {
-  <section class="panel">
-    <h2>Informe um developer para consultar o consumo</h2>
-    <p class="hint">
-      Ou escolha um exemplo (dados criados pelo <code>make seed</code>, consulta em dezembro de 2026):
-    </p>
-    <ul class="examples">
-      @for (example of examples; track example.id) {
-      <li>
-        <button
-          type="button"
-          class="secondary"
-          (click)="
-            developer.value = example.id;
-            year.value = '2026';
-            month.value = '12';
-            search(example.id, '2026', '12')
-          "
-        >
-          {{ example.id }}
-        </button>
-        <span>{{ example.description }}</span>
-      </li>
+    @case ('idle') {
+      <section class="panel">
+        <h2>Informe um developer para consultar o consumo</h2>
+        <p class="hint">
+          Ou escolha um exemplo (dados criados pelo <code>make seed</code>, consulta em dezembro de
+          2026):
+        </p>
+        <ul class="examples">
+          @for (example of examples; track example.id) {
+            <li>
+              <button
+                type="button"
+                class="secondary"
+                (click)="
+                  developer.value = example.id;
+                  year.value = '2026';
+                  month.value = '12';
+                  search(example.id, '2026', '12')
+                "
+              >
+                {{ example.id }}
+              </button>
+              <span>{{ example.description }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @case ('loading') {
+      <p role="status">Carregando...</p>
+    }
+    @case ('empty') {
+      <p role="status">Nenhum evento encontrado para este developer.</p>
+    }
+    @case ('error') {
+      <p role="alert">Não foi possível carregar os dados. Confira o Developer ID.</p>
+    }
+    @case ('unavailable') {
+      <p role="alert">Não foi possível carregar os dados: o servidor está indisponível.</p>
+      <div class="actions">
+        <button type="button" (click)="retry()">Tentar novamente</button>
+      </div>
+    }
+    @case ('ready') {
+      <app-summary-cards [summary]="current.summary" />
+      <app-activity-graph [activity]="current.activity" />
+      <app-tool-table [byTool]="current.summary.by_tool" />
+      <app-event-list [events]="current.events" />
+      @if (current.moreFailed) {
+        <p role="alert">Não foi possível carregar mais eventos.</p>
       }
-    </ul>
-  </section>
-  }
-  @case ('loading') {
-  <p role="status">Carregando...</p>
-  }
-  @case ('empty') {
-  <p role="status">Nenhum evento encontrado para este developer.</p>
-  }
-  @case ('error') {
-  <p role="alert">Não foi possível carregar os dados. Confira o Developer ID.</p>
-  }
-  @case ('unavailable') {
-  <p role="alert">Não foi possível carregar os dados: o servidor está indisponível.</p>
-  <div class="actions">
-    <button type="button" (click)="retry()">Tentar novamente</button>
-  </div>
-  }
-  @case ('ready') {
-  <app-summary-cards [summary]="current.summary" />
-  <app-activity-graph [activity]="current.activity" />
-  <app-tool-table [byTool]="current.summary.by_tool" />
-  <app-event-list [events]="current.events" />
-  @if (current.moreFailed) {
-  <p role="alert">Não foi possível carregar mais eventos.</p>
-  }
-  @if (current.nextToken) {
-  <button type="button" class="more" [disabled]="current.loadingMore" (click)="loadMore()">
-    {{ current.loadingMore ? 'Carregando...' : 'Carregar mais' }}
-  </button>
-  }
-  }
+      @if (current.nextToken) {
+        <button type="button" class="more" [disabled]="current.loadingMore" (click)="loadMore()">
+          {{ current.loadingMore ? 'Carregando...' : 'Carregar mais' }}
+        </button>
+      }
+    }
   }
 </main>

@@ -14,34 +14,34 @@ const UNITS: Record<Tool, string> = {
   imports: [CurrencyPipe, DecimalPipe, PercentPipe],
   template: `
     <section class="panel">
-    <h2>Por ferramenta</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Ferramenta</th>
-          <th>Quantidade</th>
-          <th>Custo</th>
-          <th>Participação no custo</th>
-          <th>Eventos</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of rows(); track row.tool) {
+      <h2>Por ferramenta</h2>
+      <table>
+        <thead>
           <tr>
-            <td>{{ row.tool }}</td>
-            <td>{{ row.quantity | number }} {{ row.unit }}</td>
-            <td>{{ row.cost_usd | currency: 'USD' }}</td>
-            <td>
-              <div class="share">
-                <span class="bar"><span [style.width.%]="row.share * 100"></span></span>
-                {{ row.share | percent: '1.0-0' }}
-              </div>
-            </td>
-            <td>{{ row.events }}</td>
+            <th>Ferramenta</th>
+            <th>Quantidade</th>
+            <th>Custo</th>
+            <th>Participação no custo</th>
+            <th>Eventos</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.tool) {
+            <tr>
+              <td>{{ row.tool }}</td>
+              <td>{{ row.quantity | number }} {{ row.unit }}</td>
+              <td>{{ row.cost_usd | currency: 'USD' }}</td>
+              <td>
+                <div class="share">
+                  <span class="bar"><span [style.width.%]="row.share * 100"></span></span>
+                  {{ row.share | percent: '1.0-0' }}
+                </div>
+              </td>
+              <td>{{ row.events }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </section>
   `,
 })

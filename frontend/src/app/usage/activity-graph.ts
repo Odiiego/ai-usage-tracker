@@ -10,9 +10,15 @@ const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', '
   template: `
     <section class="panel">
       <h2>Atividade em {{ activity().year }}</h2>
-      <p class="hint">{{ total() }} eventos no ano. Passe o mouse em um dia para ver os detalhes.</p>
+      <p class="hint">
+        {{ total() }} eventos no ano. Passe o mouse em um dia para ver os detalhes.
+      </p>
 
-      <div class="heatmap" role="img" [attr.aria-label]="total() + ' eventos em ' + activity().year">
+      <div
+        class="heatmap"
+        role="img"
+        [attr.aria-label]="total() + ' eventos em ' + activity().year"
+      >
         @for (week of weeks(); track $index) {
           <div class="week">
             <small>{{ monthStarting(week) }}</small>
