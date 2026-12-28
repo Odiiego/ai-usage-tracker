@@ -159,7 +159,7 @@ func TestListByDeveloperPagination(t *testing.T) {
 	}
 }
 
-func TestListByMonthBoundaries(t *testing.T) {
+func TestListByPeriodBoundaries(t *testing.T) {
 	repo := newTestRepo(t)
 	save(t, repo, "fim-nov", "dev-1", "2026-11-30T23:59:59.999Z")
 	save(t, repo, "inicio-dez", "dev-1", "2026-12-01T00:00:00Z")
@@ -167,7 +167,7 @@ func TestListByMonthBoundaries(t *testing.T) {
 	// Já é janeiro em UTC, mesmo sendo dezembro no fuso enviado.
 	save(t, repo, "virada", "dev-1", "2026-12-31T22:00:00-03:00")
 
-	events, err := repo.ListByMonth(context.Background(), "dev-1", "2026-12")
+	events, err := repo.ListByPeriod(context.Background(), "dev-1", "2026-12")
 	if err != nil {
 		t.Fatal(err)
 	}

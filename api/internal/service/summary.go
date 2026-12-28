@@ -51,7 +51,7 @@ func Summarize(events []domain.Event) Summary {
 }
 
 func (s *Events) Summary(ctx context.Context, developerID, month string) (summary Summary, found bool, err error) {
-	events, err := s.store.ListByMonth(ctx, developerID, month)
+	events, err := s.store.ListByPeriod(ctx, developerID, month)
 	if err != nil {
 		return Summary{}, false, err
 	}

@@ -170,13 +170,14 @@ func decodeToken(token string) (string, error) {
 	return string(raw), nil
 }
 
-func (d *Dynamo) ListByMonth(ctx context.Context, developerID, month string) ([]domain.Event, error) {
+// ListByPeriod devolve todos os eventos de um mês ("2026-12") ou de um ano ("2026").
+func (d *Dynamo) ListByPeriod(ctx context.Context, developerID, period string) ([]domain.Event, error) {
 	pages := dynamodb.NewQueryPaginator(d.client, &dynamodb.QueryInput{
 		TableName:              aws.String(d.table),
-		KeyConditionExpression: aws.String("PK = :pk AND begins_with(SK, :month)"),
+		KeyConditionExpression: aws.String("PK = :pk AND begins_with(SK, :period)"),
 		ExpressionAttributeValues: map[string]types.AttributeValue{
-			":pk":    &types.AttributeValueMemberS{Value: "DEV#" + developerID},
-			":month": &types.AttributeValueMemberS{Value: "TS#" + month},
+			":pk":     &types.AttributeValueMemberS{Value: "DEV#" + developerID},
+			":period": &types.AttributeValueMemberS{Value: "TS#" + period},
 		},
 	})
 
@@ -184,7 +185,7 @@ func (d *Dynamo) ListByMonth(ctx context.Context, developerID, month string) ([]
 	for pages.HasMorePages() {
 		out, err := pages.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("buscar mês %s de %s: %w", month, developerID, err)
+			return nil, fmt.Errorf("buscar período %s de %s: %w", period, developerID, err)
 		}
 		page, err := toEvents(out.Items)
 		if err != nil {

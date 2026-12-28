@@ -3,16 +3,18 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, forkJoin, map, of, startWith, switchMap, takeUntil } from 'rxjs';
 
+import { ActivityGraph } from './usage/activity-graph';
 import { EventList } from './usage/event-list';
 import { SummaryCards } from './usage/summary-cards';
 import { ToolTable } from './usage/tool-table';
-import { Summary, UsageEvent } from './usage/usage.models';
+import { Activity, Summary, UsageEvent } from './usage/usage.models';
 import { UsageService } from './usage/usage.service';
 
 interface Ready {
   status: 'ready';
   developerId: string;
   summary: Summary;
+  activity: Activity;
   events: UsageEvent[];
   nextToken?: string;
   loadingMore?: boolean;
@@ -28,7 +30,7 @@ interface Query {
 
 @Component({
   selector: 'app-root',
-  imports: [SummaryCards, ToolTable, EventList],
+  imports: [SummaryCards, ActivityGraph, ToolTable, EventList],
   templateUrl: './app.html',
 })
 export class App {
@@ -94,12 +96,14 @@ export class App {
     return forkJoin({
       summary: this.usage.getSummary(developerId, month),
       list: this.usage.getEvents(developerId),
+      activity: this.usage.getActivity(developerId, month.slice(0, 4)),
     }).pipe(
       map(
-        ({ summary, list }): State => ({
+        ({ summary, list, activity }): State => ({
           status: 'ready',
           developerId,
           summary,
+          activity,
           events: list.items,
           nextToken: list.next_token,
         }),

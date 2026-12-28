@@ -25,7 +25,7 @@ func (f fakeStore) ListByDeveloper(context.Context, string, int32, string) ([]do
 	return f.events, f.next, f.err
 }
 
-func (f fakeStore) ListByMonth(context.Context, string, string) ([]domain.Event, error) {
+func (f fakeStore) ListByPeriod(context.Context, string, string) ([]domain.Event, error) {
 	return f.events, nil
 }
 

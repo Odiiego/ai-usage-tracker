@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { EventList, Summary } from './usage.models';
+import { Activity, EventList, Summary } from './usage.models';
 
 @Injectable({ providedIn: 'root' })
 export class UsageService {
@@ -11,6 +11,12 @@ export class UsageService {
   getSummary(developerId: string, month: string): Observable<Summary> {
     return this.http.get<Summary>(`${this.url(developerId)}/summary`, {
       params: { month },
+    });
+  }
+
+  getActivity(developerId: string, year: string): Observable<Activity> {
+    return this.http.get<Activity>(`${this.url(developerId)}/activity`, {
+      params: { year },
     });
   }
 

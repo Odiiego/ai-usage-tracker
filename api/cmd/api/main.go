@@ -43,6 +43,7 @@ func main() {
 	mux.HandleFunc("POST /events", handler.CreateEvent(events, logger))
 	mux.HandleFunc("GET /developers/{id}/events", handler.ListEvents(events, logger))
 	mux.HandleFunc("GET /developers/{id}/summary", handler.GetSummary(events, logger))
+	mux.HandleFunc("GET /developers/{id}/activity", handler.GetActivity(events, logger))
 
 	listener, err := net.Listen("tcp", ":"+cfg.Port)
 	if err != nil {

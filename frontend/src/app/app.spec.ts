@@ -28,6 +28,8 @@ describe('App', () => {
 
   const summaryUrl = '/api/developers/dev-123/summary?month=2026-12';
   const eventsUrl = '/api/developers/dev-123/events?limit=20';
+  const activityUrl = '/api/developers/dev-123/activity?year=2026';
+  const activity = { developer_id: 'dev-123', year: '2026', days: [] };
 
   it('mostra o carregamento e depois o resumo', async () => {
     search('dev-123');
@@ -42,6 +44,7 @@ describe('App', () => {
       by_tool: { devin: none, copilot: none, bedrock: none },
     });
     http.expectOne(eventsUrl).flush({ items: [] });
+    http.expectOne(activityUrl).flush(activity);
     await fixture.whenStable();
 
     expect(page.textContent).toContain('$28.73');
@@ -65,6 +68,7 @@ describe('App', () => {
       by_tool: { devin: none, copilot: none, bedrock: none },
     });
     http.expectOne(eventsUrl).flush({ items: [event('1')], next_token: 'abc' });
+    http.expectOne(activityUrl).flush(activity);
     await fixture.whenStable();
 
     page.querySelector<HTMLButtonElement>('button.more')!.click();

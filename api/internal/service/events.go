@@ -9,7 +9,7 @@ import (
 type EventStore interface {
 	Save(ctx context.Context, event domain.Event) error
 	ListByDeveloper(ctx context.Context, developerID string, limit int32, token string) ([]domain.Event, string, error)
-	ListByMonth(ctx context.Context, developerID, month string) ([]domain.Event, error)
+	ListByPeriod(ctx context.Context, developerID, period string) ([]domain.Event, error)
 }
 
 type Events struct {

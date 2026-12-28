@@ -23,6 +23,18 @@ export interface UsageEvent {
   timestamp: string;
 }
 
+export interface DayActivity {
+  date: string;
+  events: number;
+  cost_usd: number;
+}
+
+export interface Activity {
+  developer_id: string;
+  year: string;
+  days: DayActivity[];
+}
+
 export interface EventList {
   items: UsageEvent[];
   next_token?: string;

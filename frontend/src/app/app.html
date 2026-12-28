@@ -51,6 +51,7 @@
   }
   @case ('ready') {
   <app-summary-cards [summary]="current.summary" />
+  <app-activity-graph [activity]="current.activity" />
   <app-tool-table [byTool]="current.summary.by_tool" />
   <app-event-list [events]="current.events" />
   @if (current.moreFailed) {

@@ -107,6 +107,52 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /developers/{id}/activity:
+    get:
+      operationId: getActivity
+      summary: Consumo por dia em um ano, para o gráfico de atividade
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+        - name: year
+          in: query
+          description: Ano em UTC. Se omitido, usa o ano atual.
+          schema:
+            type: string
+            pattern: '^\d{4}$'
+            example: '2026'
+      responses:
+        '200':
+          description: Apenas os dias com consumo, em ordem crescente
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [developer_id, year, days]
+                properties:
+                  developer_id:
+                    type: string
+                  year:
+                    type: string
+                  days:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, events, cost_usd]
+                      properties:
+                        date:
+                          type: string
+                          format: date
+                        events:
+                          type: integer
+                        cost_usd:
+                          type: number
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '404':
+          $ref: '#/components/responses/NoData'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /health:
     get:
       operationId: health
