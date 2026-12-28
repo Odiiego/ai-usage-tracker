@@ -250,7 +250,7 @@ components:
         timestamp:
           type: string
           format: date-time
-          description: Não pode estar no futuro. A resposta vem sempre em UTC.
+          description: Não pode ser anterior a 2020 nem estar no futuro. A resposta vem sempre em UTC.
           example: '2026-12-15T10:30:00Z'
     Event:
       allOf:

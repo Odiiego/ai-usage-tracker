@@ -32,7 +32,7 @@ Antes do primeiro `make check`, rode `npm ci` em `frontend/`.
 - `tool` é `devin`, `copilot` ou `bedrock`.
 - Dinheiro é `int64` em micro-dólares. Só vira decimal na resposta.
 - Datas são gravadas e agrupadas em UTC.
-- Toda entrada tem limite (`developer_id`, `quantity`, `cost_usd`): valor que o banco recusaria é 400, nunca 500.
+- Toda entrada tem limite (`developer_id`, `quantity`, `cost_usd`, `timestamp`): valor que o banco recusaria é 400, nunca 500.
 - A validação devolve todos os erros, não apenas o primeiro.
 - Chaves: `PK = DEV#<id>`, `SK = TS#<data>#<event_id>`; trava `PK = SK = EVENT#<id>`.
 - `event_id` repetido responde 409 e não grava nada.

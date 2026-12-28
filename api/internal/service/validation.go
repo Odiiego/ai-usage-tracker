@@ -22,6 +22,10 @@ const (
 	maxCostUSD           = 1_000_000_000
 )
 
+// minTimestamp evita datas que a sort key não consegue representar: com fuso,
+// o ano 0 vira negativo em UTC e o evento não poderia ser lido de volta.
+var minTimestamp = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+
 // EventInput guarda cada campo cru, para que um tipo errado
 // não interrompa a validação dos demais.
 type EventInput struct {
@@ -89,6 +93,8 @@ func Validate(in EventInput, now time.Time) (domain.Event, []FieldError) {
 		fail("timestamp", "obrigatório, use o formato 2026-12-15T10:30:00Z")
 	case timestamp.After(now):
 		fail("timestamp", "não pode estar no futuro")
+	case timestamp.Before(minTimestamp):
+		fail("timestamp", "não pode ser anterior a 2020")
 	default:
 		event.Timestamp = timestamp.UTC()
 	}
