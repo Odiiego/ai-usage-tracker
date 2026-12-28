@@ -38,7 +38,31 @@
   @let current = state();
   @switch (current.status) {
   @case ('idle') {
-  <p>Informe um developer para consultar o consumo.</p>
+  <section class="panel">
+    <h2>Informe um developer para consultar o consumo</h2>
+    <p class="hint">
+      Ou escolha um exemplo (dados criados pelo <code>make seed</code>, consulta em dezembro de 2026):
+    </p>
+    <ul class="examples">
+      @for (example of examples; track example.id) {
+      <li>
+        <button
+          type="button"
+          class="secondary"
+          (click)="
+            developer.value = example.id;
+            year.value = '2026';
+            month.value = '12';
+            search(example.id, '2026', '12')
+          "
+        >
+          {{ example.id }}
+        </button>
+        <span>{{ example.description }}</span>
+      </li>
+      }
+    </ul>
+  </section>
   }
   @case ('loading') {
   <p role="status">Carregando...</p>

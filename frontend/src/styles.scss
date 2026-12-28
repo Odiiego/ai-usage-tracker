@@ -258,3 +258,28 @@ th {
   gap: 8px;
   margin-bottom: $gap;
 }
+
+.examples {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    font-size: 14px;
+    color: $muted;
+  }
+
+  button {
+    min-width: 110px;
+
+    &:hover {
+      color: #fff;
+    }
+  }
+}

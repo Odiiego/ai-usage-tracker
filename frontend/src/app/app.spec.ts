@@ -95,4 +95,14 @@ describe('App', () => {
     expect(page.textContent).toContain('o servidor está indisponível');
     expect(page.textContent).toContain('Tentar novamente');
   });
+
+  it('consulta dezembro de 2026 ao escolher um exemplo', () => {
+    const buttons = [...page.querySelectorAll<HTMLButtonElement>('.examples button')];
+    buttons.find((button) => button.textContent!.trim() === 'dev-123')!.click();
+
+    expect(page.querySelector<HTMLInputElement>('input[name=developer]')!.value).toBe('dev-123');
+    http.expectOne(summaryUrl);
+    http.expectOne(eventsUrl);
+    http.expectOne(activityUrl);
+  });
 });

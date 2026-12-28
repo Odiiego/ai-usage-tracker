@@ -43,6 +43,14 @@ export class App {
     'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
   ].map((name, index) => ({ value: String(index + 1).padStart(2, '0'), name }));
 
+  // Developers criados pelo scripts/seed.sh.
+  protected readonly examples = [
+    { id: 'dev-123', description: 'exemplo do enunciado, com as três ferramentas' },
+    { id: 'dev-456', description: 'uso em novembro e dezembro' },
+    { id: 'dev-789', description: 'uso de outubro a dezembro' },
+    { id: 'dev-demo', description: '75 eventos no ano: mostra o gráfico e o "Carregar mais"' },
+  ];
+
   // Ano e mês atuais em UTC, como a API agrupa.
   private readonly today = new Date().toISOString();
   protected readonly currentYear = this.today.slice(0, 4);
