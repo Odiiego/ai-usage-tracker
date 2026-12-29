@@ -119,8 +119,16 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid $orange;
+  outline: 2px solid $orange;
   outline-offset: 2px;
+}
+
+// Nos campos, o foco aparece a cada clique: borda fina com um halo suave.
+input:focus-visible,
+select:focus-visible {
+  border-color: $orange;
+  outline: 2px solid rgba($orange, 0.25);
+  outline-offset: 0;
 }
 
 .cards {
