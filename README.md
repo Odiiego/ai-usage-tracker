@@ -43,9 +43,9 @@ Com `make` instalado, há atalhos: `make up`, `make seed`, `make logs`, `make do
 
 ## Veja funcionando em 2 minutos
 
-Com o ambiente no ar e o seed executado, consulte `dev-123` em dezembro de 2026 na [tela](http://localhost:4200): são **4 eventos e $91.31**.
+Com o ambiente no ar e o seed executado, consulte `dev-123` em dezembro de 2026 na [tela](http://localhost:4200): são **4 eventos e US$ 91,31**.
 
-**1. Envie um evento válido.** Responde `201`. Consulte de novo: agora são **5 eventos e $119.44**.
+**1. Envie um evento válido.** Responde `201`. Consulte de novo: agora são **5 eventos e US$ 119,44**.
 
 ```bash
 curl -i -X POST http://localhost:8080/events -d '{"event_id":"9b2d7c1e-4f3a-4b8e-9c6d-1a2b3c4d5e6f","developer_id":"dev-123","tool":"devin","quantity":12.5,"cost_usd":28.13,"timestamp":"2026-12-15T10:30:00Z"}'
@@ -97,6 +97,8 @@ O CI (GitHub Actions) roda tudo isso a cada push na `main` e em pull requests.
 | Dez envios simultâneos do mesmo evento gravam um só          | [integração](api/internal/repository/events_integration_test.go), no DynamoDB do LocalStack                |
 | Um evento de 31/12 às 22h em Brasília conta em janeiro (UTC) | [integração](api/internal/repository/events_integration_test.go)                                           |
 | Um evento enviado pela API aparece na tela                   | [navegador](frontend/e2e/usage.spec.ts)                                                                    |
+| Uma falha no gráfico não esconde o resumo nem a lista        | [unitário](frontend/src/app/app.spec.ts) e [navegador](frontend/e2e/usage.spec.ts)                         |
+| O log de um 400 diz quais campos foram recusados             | [unitário](api/internal/handler/logging_test.go)                                                           |
 | "Carregar mais" traz o restante, sem repetir                 | [integração](api/internal/repository/events_integration_test.go) e [navegador](frontend/e2e/usage.spec.ts) |
 | Um valor absurdo responde 400, nunca 500                     | [unitário](api/internal/service/validation_test.go) e [ponta a ponta](frontend/e2e/usage.spec.ts)          |
 | Desligar a API não interrompe uma requisição em andamento    | [unitário](api/internal/server/server_test.go)                                                             |
@@ -207,6 +209,8 @@ A data é gravada em UTC com largura fixa, para que a ordem do texto seja a orde
 - **`developer_id`:** até 128 caracteres, com letras sem acento, números, `.`, `-`, `_` e `@`. Outros caracteres poderiam mudar no caminho: uma barra, por exemplo, é decodificada pelo nginx e a consulta daria 404.
 - **Paginação:** o `next_token` é a `SK` do último item em base64. A pessoa vem sempre da URL, então um token não dá acesso aos eventos de outra.
 - **Gráfico de atividade (além do enunciado):** mostra o consumo por dia no ano. Reaproveita a consulta por período, sem mudar as chaves.
+- **Falha no gráfico não derruba a tela:** o resumo e a lista, pedidos no enunciado, continuam visíveis.
+- **Log do 400 com campo e motivo:** fica na mesma linha da requisição, sem copiar o valor recusado.
 - **Frontend e API:** proxy em `/api` (nginx no Docker, `proxy.conf.json` no desenvolvimento), sem necessidade de CORS.
 - **Sem filtro nem ordenação na lista:** ordenar só a página já carregada mostraria um resultado errado.
 - **Imagem da API em duas etapas (distroless, sem root):** caiu de 457 MB para 13,4 MB.
@@ -216,9 +220,7 @@ A data é gravada em UTC com largura fixa, para que a ordem do texto seja a orde
 ## Limitações conhecidas
 
 - O resumo e o gráfico leem todos os eventos do período a cada consulta. Com muito volume, ficariam lentos.
-- A tela busca resumo, lista e gráfico juntos: se uma das buscas falhar, ela mostra erro para todas.
-- Uma resposta 400 aparece no log sem os campos que falharam.
-- Os números da tela seguem o formato americano (`132,000`), embora os textos estejam em português.
+- A tela espera resumo, lista e gráfico terminarem para mostrar os três: um gráfico lento atrasa o resto.
 - Os dados não persistem entre reinicializações (a persistência do LocalStack é paga). Rode o seed novamente.
 - Não há autenticação: quem acessa a API consulta qualquer developer.
 - A lista de eventos da tela mostra os mais recentes de todos os meses; o mês filtra apenas o resumo.
@@ -227,8 +229,8 @@ A data é gravada em UTC com largura fixa, para que a ordem do texto seja a orde
 
 1. Autenticação, para cada pessoa ver apenas o próprio consumo.
 2. Totais por mês atualizados na gravação, para o resumo não reler todos os eventos.
-3. Log com os campos recusados e um identificador por requisição.
-4. Carregamento independente do gráfico e números no formato brasileiro.
+3. Um identificador por requisição no log, para ligar a resposta ao registro.
+4. Mostrar cada parte da tela assim que ela chegar.
 
 ## Como usei IA
 
