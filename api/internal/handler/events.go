@@ -13,10 +13,6 @@ import (
 
 const maxBodyBytes = 1 << 20
 
-type errorResponse struct {
-	Errors []service.FieldError `json:"errors"`
-}
-
 type eventResponse struct {
 	EventID     string  `json:"event_id"`
 	DeveloperID string  `json:"developer_id"`
@@ -34,9 +30,7 @@ func CreateEvent(events *service.Events, logger *slog.Logger) http.HandlerFunc {
 			err = json.Unmarshal(body, &in)
 		}
 		if err != nil {
-			writeJSON(w, http.StatusBadRequest, errorResponse{
-				Errors: []service.FieldError{{Field: "body", Message: "JSON inválido"}},
-			})
+			writeBadRequest(w, service.FieldError{Field: "body", Message: "JSON inválido"})
 			return
 		}
 
@@ -51,7 +45,7 @@ func CreateEvent(events *service.Events, logger *slog.Logger) http.HandlerFunc {
 			return
 		}
 		if len(fieldErrs) > 0 {
-			writeJSON(w, http.StatusBadRequest, errorResponse{Errors: fieldErrs})
+			writeBadRequest(w, fieldErrs...)
 			return
 		}
 

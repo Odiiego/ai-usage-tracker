@@ -27,9 +27,7 @@ func GetActivity(events *service.Events, logger *slog.Logger) http.HandlerFunc {
 			year = time.Now().UTC().Format("2006")
 		}
 		if _, err := time.Parse("2006", year); err != nil {
-			writeJSON(w, http.StatusBadRequest, errorResponse{
-				Errors: []service.FieldError{{Field: "year", Message: "use o formato 2026"}},
-			})
+			writeBadRequest(w, service.FieldError{Field: "year", Message: "use o formato 2026"})
 			return
 		}
 		id, ok := developerID(w, r)

@@ -32,9 +32,7 @@ func GetSummary(events *service.Events, logger *slog.Logger) http.HandlerFunc {
 			month = time.Now().UTC().Format(monthLayout)
 		}
 		if _, err := time.Parse(monthLayout, month); err != nil {
-			writeJSON(w, http.StatusBadRequest, errorResponse{
-				Errors: []service.FieldError{{Field: "month", Message: "use o formato 2026-12"}},
-			})
+			writeBadRequest(w, service.FieldError{Field: "month", Message: "use o formato 2026-12"})
 			return
 		}
 

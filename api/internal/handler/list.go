@@ -35,9 +35,7 @@ func ListEvents(events *service.Events, logger *slog.Logger) http.HandlerFunc {
 		if raw := r.URL.Query().Get("limit"); raw != "" {
 			parsed, err := strconv.Atoi(raw)
 			if err != nil || parsed < 1 || parsed > maxLimit {
-				writeJSON(w, http.StatusBadRequest, errorResponse{
-					Errors: []service.FieldError{{Field: "limit", Message: "deve ser um número inteiro entre 1 e 100"}},
-				})
+				writeBadRequest(w, service.FieldError{Field: "limit", Message: "deve ser um número inteiro entre 1 e 100"})
 				return
 			}
 			limit = parsed
@@ -50,9 +48,7 @@ func ListEvents(events *service.Events, logger *slog.Logger) http.HandlerFunc {
 		token := r.URL.Query().Get("next_token")
 		found, next, err := events.List(r.Context(), id, int32(limit), token)
 		if errors.Is(err, domain.ErrInvalidToken) {
-			writeJSON(w, http.StatusBadRequest, errorResponse{
-				Errors: []service.FieldError{{Field: "next_token", Message: "token inválido"}},
-			})
+			writeBadRequest(w, service.FieldError{Field: "next_token", Message: "token inválido"})
 			return
 		}
 		if err != nil {
