@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- Adaptado do ícone "bot" do Lucide. Copyright (c) Lucide Contributors, licença ISC: https://lucide.dev/license -->
+  <rect width="16" height="16" rx="3" fill="#039"/>
+  <path fill="#0af2ff" shape-rendering="crispEdges" d="M5 2h4v1h-4zM7 3h2v1h-2zM7 4h2v1h-2zM4 5h8v1h-8zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM1 9h3v1h-3zM6 9h1v1h-1zM9 9h1v1h-1zM12 9h3v1h-3zM3 10h1v1h-1zM12 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM4 12h8v1h-8z"/>
+</svg>
