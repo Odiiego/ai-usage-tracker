@@ -167,14 +167,24 @@ func TestListByPeriodBoundaries(t *testing.T) {
 	// Já é janeiro em UTC, mesmo sendo dezembro no fuso enviado.
 	save(t, repo, "virada", "dev-1", "2026-12-31T22:00:00-03:00")
 
-	events, err := repo.ListByPeriod(context.Background(), "dev-1", "2026-12")
-	if err != nil {
-		t.Fatal(err)
+	tests := []struct {
+		period string
+		want   []string
+	}{
+		{"2026-12", []string{"fim-dez", "inicio-dez"}},
+		{"2027-01", []string{"virada"}},
+		{"2027", []string{"virada"}},
 	}
-	got := ids(events)
-	slices.Sort(got)
-	if want := []string{"fim-dez", "inicio-dez"}; !slices.Equal(got, want) {
-		t.Errorf("esperava %v, recebeu %v", want, got)
+	for _, tt := range tests {
+		events, err := repo.ListByPeriod(context.Background(), "dev-1", tt.period)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := ids(events)
+		slices.Sort(got)
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("%s: esperava %v, recebeu %v", tt.period, tt.want, got)
+		}
 	}
 }
 
