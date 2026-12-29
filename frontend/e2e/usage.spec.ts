@@ -123,3 +123,16 @@ test('valor extremo responde 400, não 500', async ({ request }) => {
   const body = await response.json();
   expect(body.errors.map((e: { field: string }) => e.field)).toEqual(['developer_id', 'quantity']);
 });
+
+test('botão de exemplo continua legível com o mouse em cima', async ({ page }) => {
+  await page.goto('/');
+  const button = page.getByRole('button', { name: 'dev-123' });
+
+  await button.hover();
+
+  const { color, background } = await button.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { color: style.color, background: style.backgroundColor };
+  });
+  expect(color).not.toBe(background);
+});

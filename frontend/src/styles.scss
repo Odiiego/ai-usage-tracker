@@ -110,6 +110,11 @@ button {
   &.secondary {
     background: #fff;
     color: $blue;
+
+    &:hover {
+      background: $blue;
+      color: #fff;
+    }
   }
 }
 
@@ -277,9 +282,5 @@ th {
 
   button {
     min-width: 110px;
-
-    &:hover {
-      color: #fff;
-    }
   }
 }
