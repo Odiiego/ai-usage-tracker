@@ -33,6 +33,25 @@ describe('App', () => {
   const activityUrl = '/api/developers/dev-123/activity?year=2026';
   const activity = { developer_id: 'dev-123', year: '2026', days: [] };
 
+  it('falha só no gráfico não esconde o resumo nem a lista', async () => {
+    const none = { quantity: 0, cost_usd: 0, events: 0 };
+    search('dev-123');
+    http.expectOne(activityUrl).flush({}, { status: 500, statusText: 'Erro' });
+    http.expectOne(summaryUrl).flush({
+      total_cost_usd: 28.73,
+      total_events: 2,
+      last_activity: null,
+      by_tool: { devin: none, copilot: none, bedrock: none },
+    });
+    http.expectOne(eventsUrl).flush({ items: [] });
+    await fixture.whenStable();
+
+    expect(page.querySelector('app-summary-cards')).not.toBeNull();
+    expect(page.querySelector('app-event-list')).not.toBeNull();
+    expect(page.querySelector('app-activity-graph')).toBeNull();
+    expect(page.textContent).toContain('Não foi possível carregar o gráfico');
+  });
+
   it('mostra os números no formato brasileiro', async () => {
     const none = { quantity: 0, cost_usd: 0, events: 0 };
     search('dev-123');

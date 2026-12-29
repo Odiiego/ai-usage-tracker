@@ -14,7 +14,8 @@ interface Ready {
   status: 'ready';
   developerId: string;
   summary: Summary;
-  activity: Activity;
+  // null quando só o gráfico falhou: o resto da tela continua útil.
+  activity: Activity | null;
   events: UsageEvent[];
   nextToken?: string;
   loadingMore?: boolean;
@@ -122,7 +123,9 @@ export class App {
     return forkJoin({
       summary: this.usage.getSummary(developerId, month),
       list: this.usage.getEvents(developerId),
-      activity: this.usage.getActivity(developerId, month.slice(0, 4)),
+      activity: this.usage
+        .getActivity(developerId, month.slice(0, 4))
+        .pipe(catchError(() => of(null))),
     }).pipe(
       map(({ summary, list, activity }): State => ({
         status: 'ready',

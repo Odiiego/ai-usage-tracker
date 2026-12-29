@@ -61,6 +61,28 @@ test('falha da API mostra o estado de erro', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Tentar novamente' })).toBeVisible();
 });
 
+test('falha só no gráfico mantém o resumo e a lista na tela', async ({ page, request }) => {
+  const developerId = `e2e-${randomUUID()}`;
+  const created = await request.post('/api/events', {
+    data: {
+      event_id: randomUUID(),
+      developer_id: developerId,
+      tool: 'bedrock',
+      quantity: 132000,
+      cost_usd: 1.98,
+      timestamp: '2026-12-01T10:00:00Z',
+    },
+  });
+  expect(created.status()).toBe(201);
+  await page.route('**/activity?**', (route) => route.fulfill({ status: 500 }));
+
+  await search(page, developerId, '2026-12');
+
+  await expect(page.getByRole('alert')).toContainText('Não foi possível carregar o gráfico');
+  await expect(page.locator('app-tool-table')).toContainText('132.000 tokens');
+  await expect(page.locator('app-event-list tbody tr')).toHaveCount(1);
+});
+
 test('o mesmo event_id não é registrado duas vezes', async ({ request }) => {
   const event = {
     event_id: randomUUID(),

@@ -82,7 +82,14 @@
     }
     @case ('ready') {
       <app-summary-cards [summary]="current.summary" />
-      <app-activity-graph [activity]="current.activity" />
+      @if (current.activity; as activity) {
+        <app-activity-graph [activity]="activity" />
+      } @else {
+        <section class="panel">
+          <p role="alert">Não foi possível carregar o gráfico de atividade.</p>
+          <button type="button" class="secondary" (click)="retry()">Tentar novamente</button>
+        </section>
+      }
       <app-tool-table [byTool]="current.summary.by_tool" />
       <app-event-list [events]="current.events" />
       @if (current.moreFailed) {
