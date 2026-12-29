@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { App } from './app';
+import { appConfig } from './app.config';
 
 describe('App', () => {
   let fixture: ComponentFixture<App>;
@@ -11,7 +12,8 @@ describe('App', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      // Usa a configuração real, para testar também o formato dos números.
+      providers: [...appConfig.providers, provideHttpClient(), provideHttpClientTesting()],
     });
     fixture = TestBed.createComponent(App);
     page = fixture.nativeElement;
@@ -31,6 +33,33 @@ describe('App', () => {
   const activityUrl = '/api/developers/dev-123/activity?year=2026';
   const activity = { developer_id: 'dev-123', year: '2026', days: [] };
 
+  it('mostra os números no formato brasileiro', async () => {
+    const none = { quantity: 0, cost_usd: 0, events: 0 };
+    search('dev-123');
+    http.expectOne(summaryUrl).flush({
+      total_cost_usd: 1234.5,
+      total_events: 1,
+      last_activity: null,
+      by_tool: {
+        devin: none,
+        copilot: none,
+        bedrock: { quantity: 132000, cost_usd: 1234.5, events: 1 },
+      },
+    });
+    http.expectOne(eventsUrl).flush({ items: [] });
+    http
+      .expectOne(activityUrl)
+      .flush({ ...activity, days: [{ date: '2026-12-15', events: 1, cost_usd: 1234.5 }] });
+    await fixture.whenStable();
+
+    // O espaço entre "US$" e o valor é um espaço que não quebra linha.
+    expect(page.querySelector('app-summary-cards')!.textContent).toContain('US$\u00a01.234,50');
+    expect(page.querySelector('app-tool-table')!.textContent).toContain('132.000 tokens');
+    expect(page.querySelector('.day[title^="15/12/2026"]')!.getAttribute('title')).toContain(
+      'US$\u00a01.234,50',
+    );
+  });
+
   it('mostra o carregamento e depois o resumo', async () => {
     search('dev-123');
     await fixture.whenStable();
@@ -47,7 +76,7 @@ describe('App', () => {
     http.expectOne(activityUrl).flush(activity);
     await fixture.whenStable();
 
-    expect(page.textContent).toContain('$28.73');
+    expect(page.textContent).toContain('US$\u00a028,73');
   });
 
   it('acrescenta a próxima página ao clicar em carregar mais', async () => {

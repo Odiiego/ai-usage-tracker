@@ -30,8 +30,8 @@ test('evento enviado pela API aparece na tela', async ({ page, request }) => {
 
   await search(page, developerId, timestamp.slice(0, 7));
 
-  await expect(page.locator('app-summary-cards')).toContainText('$28.13');
-  await expect(page.locator('app-tool-table')).toContainText('12.5 ACUs');
+  await expect(page.locator('app-summary-cards')).toContainText('US$ 28,13');
+  await expect(page.locator('app-tool-table')).toContainText('12,5 ACUs');
   await expect(page.locator('app-event-list tbody tr')).toHaveCount(1);
   // Um único dia do gráfico fica pintado.
   await expect(page.locator('app-activity-graph .heatmap .day[data-level="4"]')).toHaveCount(1);

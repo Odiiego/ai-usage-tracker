@@ -61,6 +61,7 @@ export class ActivityGraph {
 
   protected describe(cell: Cell): string {
     const date = cell.date.split('-').reverse().join('/');
-    return `${date}: ${cell.events} evento(s), US$ ${cell.cost_usd.toFixed(2)}`;
+    const cost = cell.cost_usd.toLocaleString('pt-BR', { style: 'currency', currency: 'USD' });
+    return `${date}: ${cell.events} evento(s), ${cost}`;
   }
 }

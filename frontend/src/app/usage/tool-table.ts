@@ -37,7 +37,7 @@ const UNITS: Record<Tool, string> = {
                   {{ row.share | percent: '1.0-0' }}
                 </div>
               </td>
-              <td>{{ row.events }}</td>
+              <td>{{ row.events | number }}</td>
             </tr>
           }
         </tbody>

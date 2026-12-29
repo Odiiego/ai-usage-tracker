@@ -1,11 +1,11 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, input } from '@angular/core';
 
 import { Summary } from './usage.models';
 
 @Component({
   selector: 'app-summary-cards',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe],
   template: `
     <section class="cards">
       <article>
@@ -14,7 +14,7 @@ import { Summary } from './usage.models';
       </article>
       <article>
         <h2>Total de eventos</h2>
-        <p>{{ summary().total_events }}</p>
+        <p>{{ summary().total_events | number }}</p>
       </article>
       <article>
         <h2>Última atividade no mês</h2>
