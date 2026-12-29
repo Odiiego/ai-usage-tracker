@@ -209,7 +209,7 @@ components:
           example:
             errors:
               - field: quantity
-                message: deve ser maior que 0
+                message: deve ser um número entre 0,000001 e 1 trilhão
     NoData:
       description: Developer sem nenhum evento
       content:
